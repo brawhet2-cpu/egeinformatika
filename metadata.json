@@ -1,0 +1,6 @@
+{
+  "name": "ПитонЕГЭ",
+  "description": "Интерактивный курс и тренажёр Python для подготовки к ЕГЭ по информатике с игровой дорожкой уроков, диагностикой и локальным сохранением.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
