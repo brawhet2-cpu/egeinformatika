@@ -197,8 +197,7 @@ export function LessonPlayer({
         <VectorBackdrop />
         <ConfettiBurst active />
         <div className="relative z-10 w-full max-w-xl bg-[#1B2529] border border-[#9AC0C6]/40 rounded-3xl overflow-hidden glass-panel text-center">
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#21363D] via-[#34545D] to-[#466D76] px-6 pt-8 pb-6 text-white border-b border-[#9AC0C6]/30">
-            <BannerVectorArt variant="rings" className="absolute -right-8 -top-4 w-64 opacity-70" />
+          <div className="relative overflow-hidden bg-gradient-to-b from-[#1A2D34] via-[#1E363E] to-[#17262C] px-6 pt-7 pb-6 text-white border-b border-[#8BB0B6]/30">
             <div className="relative z-10 flex justify-center mb-2">
               <Mascot mood="celebrate" size="lg" />
             </div>
@@ -207,7 +206,7 @@ export function LessonPlayer({
               {[1, 2, 3].map((s) => (
                 <Star
                   key={s}
-                  className={`w-9 h-9 ${
+                  className={`w-8 h-8 ${
                     s <= stars
                       ? 'text-[#EEF7F7] fill-[#DCEEEF]'
                       : 'text-[#131A1D]/55 fill-[#131A1D]/25'
@@ -219,7 +218,7 @@ export function LessonPlayer({
             <h1 className="relative z-10 font-display text-2xl sm:text-3xl font-bold mb-1">
               Урок пройден!
             </h1>
-            <p className="relative z-10 text-sm text-[#DCEEEF]">
+            <p className="relative z-10 text-sm text-[#BDD9DC]">
               «{lesson.title}» завершён и сохранён.
             </p>
           </div>
@@ -437,9 +436,7 @@ export function LessonPlayer({
           const mascotMood: MascotMood = !quizChecked
             ? 'thinking'
             : isCorrect
-            ? combo >= 2
-              ? 'react'
-              : 'celebrate'
+            ? 'react'
             : 'encourage';
 
           const codeLines = quiz.codeSnippet ? quiz.codeSnippet.split('\n') : [];

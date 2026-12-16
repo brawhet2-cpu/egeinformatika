@@ -77,11 +77,99 @@ export interface MatchActivity {
   explanation: string;
 }
 
+export interface FillBlanksActivity {
+  kind: 'fill_blanks';
+  id: string;
+  title: string;
+  prompt: string;
+  /** Code template where each {{0}}, {{1}}, ... marks an interactive slot */
+  template: string;
+  /** Exact correct token for each slot index */
+  answers: string[];
+  /** Extra distractor tokens mixed into the chip bank */
+  distractors: string[];
+  hint: string;
+  explanation: string;
+  /** Optional stdin when user runs the completed code */
+  runStdin?: string;
+}
+
+export interface TraceCell {
+  value: string;
+  editable?: boolean;
+}
+
+export interface TraceRow {
+  step: string;
+  cells: TraceCell[];
+}
+
+export interface TraceActivity {
+  kind: 'trace';
+  id: string;
+  title: string;
+  prompt: string;
+  code: string;
+  columns: string[];
+  rows: TraceRow[];
+  hint: string;
+  explanation: string;
+}
+
+export interface TrueFalseStatement {
+  text: string;
+  isTrue: boolean;
+  reason: string;
+}
+
+export interface TrueFalseActivity {
+  kind: 'true_false';
+  id: string;
+  title: string;
+  prompt: string;
+  statements: TrueFalseStatement[];
+  explanation: string;
+}
+
+export interface ClassifyItem {
+  id: string;
+  label: string;
+  bucketId: string;
+}
+
+export interface ClassifyActivity {
+  kind: 'classify';
+  id: string;
+  title: string;
+  prompt: string;
+  buckets: { id: string; label: string; hint?: string }[];
+  items: ClassifyItem[];
+  explanation: string;
+}
+
+export interface SpotDiffActivity {
+  kind: 'spot_diff';
+  id: string;
+  title: string;
+  prompt: string;
+  optionA: { label: string; code: string };
+  optionB: { label: string; code: string };
+  correctSide: 'A' | 'B';
+  hint: string;
+  explanation: string;
+  runStdin?: string;
+}
+
 export type InteractiveActivity =
   | PredictActivity
   | BugfixActivity
   | OrderActivity
-  | MatchActivity;
+  | MatchActivity
+  | FillBlanksActivity
+  | TraceActivity
+  | TrueFalseActivity
+  | ClassifyActivity
+  | SpotDiffActivity;
 
 export interface LessonDialogueConfig {
   openingHook: string;

@@ -28,7 +28,6 @@ import {
   StudentChatAvatar,
 } from './ChatBubbleChrome';
 import { MascotSvg } from './Mascot';
-import { BannerVectorArt } from './VectorShapes';
 
 const CHAT_EMOJIS = ['🔥', '👍', '💡', '🤯'] as const;
 const TURN_LABELS = ['Идея', 'Разбор', 'Практика', 'Итог'] as const;
@@ -145,30 +144,12 @@ export function MascotDialogue({
     : snippetOut && !snippetOut.err
     ? 'react'
     : turn === 3 && !isTyping
-    ? 'celebrate'
+    ? 'react'
     : isTyping
     ? 'talk'
     : showSimpleAnalogy || turn === 1 || turn === 2
     ? 'thinking'
     : 'idle';
-
-  const inDialogueThought = isTyping
-    ? 'Рассказываю...'
-    : snippetOut?.err
-    ? 'Хм, давай посмотрим на строку с ошибкой.'
-    : snippetOut
-    ? hasEditedCode
-      ? 'Классный эксперимент!'
-      : 'Вот как работает этот фрагмент!'
-    : showSimpleAnalogy
-    ? 'Так намного нагляднее, правда?'
-    : turn === 3
-    ? 'Готово! Можно переходить к практике.'
-    : turn === 2
-    ? 'Запусти код — посмотрим вывод вместе.'
-    : turn === 1
-    ? 'Если что, разберём на простом примере.'
-    : 'Разберём эту тему по шагам.';
 
   const triggerReaction = () => {
     setMascotWiggle(true);
@@ -280,18 +261,13 @@ export function MascotDialogue({
 
   return (
     <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Companion Participant Stage (Sticky on Desktop) */}
+      {/* Left Open Companion Stage (Sticky on Desktop — clean, no redundant mini-message below mascot) */}
       <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-        <div className="relative overflow-hidden bg-gradient-to-b from-[#1E3138] via-[#17252A] to-[#131D21] border border-[#8BB0B6]/35 rounded-3xl p-5 glass-panel">
-          <BannerVectorArt
-            variant={blockIndex % 2 === 0 ? 'ribbons' : 'waves'}
-            className="absolute -right-10 -top-6 w-52 opacity-35"
-          />
-
-          <div className="relative z-10 flex flex-row lg:flex-col items-center gap-4 lg:gap-3">
+        <div className="relative overflow-hidden bg-gradient-to-b from-[#1B2C32]/90 via-[#152227]/95 to-[#121C20] border border-[#789FA7]/25 rounded-3xl px-4 pt-4 pb-5 glass-panel">
+          <div className="flex flex-col items-center">
             <div
               onClick={triggerReaction}
-              className="w-32 h-[136px] sm:w-36 sm:h-[152px] lg:w-full lg:max-w-[270px] lg:h-auto lg:aspect-[360/380] shrink-0 flex items-center justify-center cursor-pointer"
+              className="w-40 h-[168px] sm:w-44 sm:h-[185px] lg:w-full lg:max-w-[264px] lg:h-auto lg:aspect-[360/380] flex items-center justify-center cursor-pointer"
             >
               <MascotSvg
                 mood={activeMood}
@@ -302,18 +278,35 @@ export function MascotDialogue({
               />
             </div>
 
-            <div className="min-w-0 flex-1 lg:w-full">
-              <div className={`px-3.5 py-2.5 text-xs leading-relaxed ${bubbles.mascotBubble}`}>
-                <div className="font-bold text-[#BDD9DC] mb-0.5">Пайтик</div>
-                <div className="text-[#EEF7F7]">{inDialogueThought}</div>
-              </div>
+            {/* Clean quiet step tracker inside the companion panel instead of a duplicate mini speech bubble */}
+            <div className="w-full pt-3 mt-1 border-t border-[#789FA7]/15 grid grid-cols-4 gap-1.5">
+              {TURN_LABELS.map((label, idx) => {
+                const reached = idx <= turn;
+                const current = idx === turn;
+                return (
+                  <div key={label} className="text-center space-y-1.5">
+                    <div
+                      className={`h-1 rounded-full transition-colors ${
+                        current ? 'bg-[#EEF7F7]' : reached ? 'bg-[#789FA7]' : 'bg-[#223238]'
+                      }`}
+                    />
+                    <div
+                      className={`text-[10px] font-semibold tracking-tight transition-colors ${
+                        current ? 'text-[#EEF7F7]' : reached ? 'text-[#9AC0C6]' : 'text-[#54757D]'
+                      }`}
+                    >
+                      {label}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
 
         {/* Helpful Lesson Tools on Desktop Sidebar */}
         {tipPack && (
-          <div className="hidden lg:block bg-[#162024] border border-[#789FA7]/25 rounded-3xl p-4 space-y-2.5">
+          <div className="hidden lg:block bg-[#152024] border border-[#789FA7]/22 rounded-3xl p-4 space-y-2.5">
             <div className="text-xs font-semibold text-[#9AC0C6] px-1">Полезно по теме</div>
 
             <button
@@ -322,7 +315,7 @@ export function MascotDialogue({
               className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
                 showLifehack
                   ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                  : 'bg-[#1D2A2F] border-[#789FA7]/30 text-[#EEF7F7] hover:bg-[#26383E]'
+                  : 'bg-[#1C2A2F] border-[#789FA7]/25 text-[#EEF7F7] hover:bg-[#24363D]'
               }`}
             >
               <span className="inline-flex items-center gap-2 min-w-0">
@@ -335,7 +328,7 @@ export function MascotDialogue({
             </button>
 
             {showLifehack && (
-              <div className="bg-[#121B1E] border border-[#9AC0C6]/30 rounded-2xl p-3.5 space-y-2 text-xs text-[#DCEEEF]">
+              <div className="bg-[#111A1E] border border-[#9AC0C6]/25 rounded-2xl p-3.5 space-y-2 text-xs text-[#DCEEEF]">
                 <p className="leading-relaxed text-[#C4DFE2]">{tipPack.lifehack}</p>
                 <div className="bg-[#0B1114] border border-[#5B8088]/30 rounded-xl px-3 py-2 font-mono text-[11px] text-[#EEF7F7] overflow-x-auto">
                   {tipPack.quickFormula}
@@ -349,7 +342,7 @@ export function MascotDialogue({
               className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
                 showPitfall
                   ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                  : 'bg-[#1D2A2F] border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#26383E]'
+                  : 'bg-[#1C2A2F] border-[#789FA7]/25 text-[#BDD9DC] hover:bg-[#24363D]'
               }`}
             >
               <span className="inline-flex items-center gap-2">
@@ -362,7 +355,7 @@ export function MascotDialogue({
             </button>
 
             {showPitfall && (
-              <div className="bg-[#121B1E] border border-[#789FA7]/30 rounded-2xl p-3.5 text-xs text-[#DCEEEF] leading-relaxed">
+              <div className="bg-[#111A1E] border border-[#789FA7]/25 rounded-2xl p-3.5 text-xs text-[#DCEEEF] leading-relaxed">
                 {tipPack.pitfall}
               </div>
             )}
@@ -371,10 +364,10 @@ export function MascotDialogue({
       </aside>
 
       {/* Right Main Editorial Lesson Dialogue */}
-      <div className="lg:col-span-8 bg-[#172226] border border-[#789FA7]/30 rounded-3xl overflow-hidden glass-panel">
-        {/* Clean Editorial Header + Persistent Chat Appearance Button */}
-        <div className="px-6 sm:px-8 pt-6 pb-5 border-b border-[#789FA7]/20 bg-[#1A262B]/75">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AC0C6] mb-2">
+      <div className="lg:col-span-8 bg-[#152024] border border-[#789FA7]/28 rounded-3xl overflow-hidden glass-panel">
+        {/* Streamlined Editorial Header + Persistent Chat Appearance Button */}
+        <div className="px-5 sm:px-7 py-5 border-b border-[#789FA7]/20 bg-[#19262B]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AC0C6] mb-1.5">
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-semibold text-[#BDD9DC]">
                 Теория · {blockIndex + 1} из {totalBlocks}
@@ -390,7 +383,7 @@ export function MascotDialogue({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                   showThemePanel
                     ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                    : 'bg-[#151F23] border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#223238] hover:text-white'
+                    : 'bg-[#141E22] border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#223238] hover:text-white'
                 }`}
               >
                 <Palette className="w-3.5 h-3.5" />
@@ -409,33 +402,9 @@ export function MascotDialogue({
             </div>
           </div>
 
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug mb-4">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
             {block.title}
           </h1>
-
-          {/* 4-phase mini timeline inside the theory dialogue */}
-          <div className="grid grid-cols-4 gap-2">
-            {TURN_LABELS.map((label, idx) => {
-              const reached = idx <= turn;
-              const current = idx === turn;
-              return (
-                <div key={label} className="space-y-1.5">
-                  <div
-                    className={`h-1 rounded-full transition-colors ${
-                      current ? 'bg-[#EEF7F7]' : reached ? 'bg-[#8BB0B6]' : 'bg-[#25363C]'
-                    }`}
-                  />
-                  <div
-                    className={`text-[11px] font-semibold transition-colors ${
-                      current ? 'text-[#EEF7F7]' : reached ? 'text-[#9AC0C6]' : 'text-[#5B8088]'
-                    }`}
-                  >
-                    {idx + 1}. {label}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
 
         {/* Full Chat Theme Customizer: Wallpapers + Bubble Shapes + Surfaces + TikTok Characters */}
