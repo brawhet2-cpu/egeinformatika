@@ -1,12 +1,45 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { MascotMood } from '../types';
+import { MASCOT_TAP_QUIPS } from '../data/lessonTips';
+import { getBubbleClasses, useChatTheme } from '../data/chatTheme';
+import { SnakeCanvas } from './SnakeCanvas';
 
-const MASCOT_IMAGES: Record<MascotMood, string> = {
-  idle: '/src/assets/images/mascot_pytik_idle_1797316014087.jpg',
-  celebrate: '/src/assets/images/mascot_pytik_celebrate_1797316013932.jpg',
-  thinking: '/src/assets/images/mascot_pytik_thinking_1797316014939.jpg',
-};
+interface MascotSpriteProps {
+  mood?: MascotMood;
+  speaking?: boolean;
+  wiggling?: boolean;
+  roam?: boolean;
+  impulseNonce?: number;
+  className?: string;
+}
+
+/**
+ * Renders Paitik via the 60 FPS continuous serpentine kinematics engine
+ * (fluid traveling S-wave body + rigid pivoted head + smooth mood transitions).
+ */
+export function MascotSvg({
+  mood = 'idle',
+  speaking = false,
+  wiggling = false,
+  roam = false,
+  impulseNonce = 0,
+  className = 'w-full h-full',
+}: MascotSpriteProps) {
+  const resolvedMood: MascotMood = wiggling
+    ? 'react'
+    : speaking
+    ? 'talk'
+    : mood;
+
+  return (
+    <SnakeCanvas
+      mood={resolvedMood}
+      roam={roam}
+      impulseNonce={impulseNonce}
+      className={className}
+    />
+  );
+}
 
 interface MascotProps {
   mood?: MascotMood;
@@ -14,6 +47,8 @@ interface MascotProps {
   speech?: string;
   tone?: 'light' | 'dark' | 'mist';
   speaking?: boolean;
+  roam?: boolean;
+  interactive?: boolean;
   className?: string;
 }
 
@@ -23,95 +58,76 @@ export function Mascot({
   speech,
   tone = 'dark',
   speaking = false,
+  roam = false,
+  interactive = true,
   className = '',
 }: MascotProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const { theme } = useChatTheme();
+  const [reacting, setReacting] = useState(false);
+  const [impulseNonce, setImpulseNonce] = useState(0);
+  const [quipIndex, setQuipIndex] = useState<number | null>(null);
+  const timerRef = useRef<number | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  // Exact ~360:380 aspect ratio matching the hovering CRT monitor + 3 levitation rings stage
   const dims =
     size === 'sm'
-      ? 'w-16 h-16'
+      ? 'w-28 h-[118px]'
       : size === 'lg'
-      ? 'w-32 h-32 sm:w-40 sm:h-40'
-      : 'w-24 h-24 sm:w-28 sm:h-28';
+      ? 'w-48 h-[202px] sm:w-56 sm:h-[236px]'
+      : 'w-36 h-[152px] sm:w-40 sm:h-[168px]';
 
+  const themedBubble = getBubbleClasses(theme.bubbleShape, theme.bubbleSurface).mascotBubble;
   const bubbleCls =
     tone === 'mist'
-      ? 'bg-[#26373D]/95 border-[#9AC0C6]/40 text-[#EEF7F7]'
-      : tone === 'light'
-      ? 'bg-[#223136]/95 border-[#9AC0C6]/35 text-[#EEF7F7]'
-      : 'bg-[#1D282C]/92 border-[#789FA7]/30 text-[#E2F0F1]';
+      ? `${themedBubble} border-[#9AC0C6]/45`
+      : themedBubble;
+
+  const handleTapMascot = () => {
+    if (!interactive) return;
+    setReacting(true);
+    setImpulseNonce((n) => n + 1);
+    setQuipIndex((prev) =>
+      prev === null
+        ? Math.floor(Math.random() * MASCOT_TAP_QUIPS.length)
+        : (prev + 1) % MASCOT_TAP_QUIPS.length
+    );
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setReacting(false), 1850);
+  };
+
+  const displayedSpeech = quipIndex !== null && speech ? MASCOT_TAP_QUIPS[quipIndex] : speech;
 
   return (
-    <div className={`flex items-center gap-4 ${className}`}>
-      <motion.div
-        key={mood}
-        initial={{ scale: 0.92, opacity: 0.8 }}
-        animate={
-          mood === 'celebrate'
-            ? {
-                scale: [0.96, 1.07, 1],
-                rotate: [0, -4, 4, 0],
-                y: [0, -6, 0],
-                opacity: 1,
-              }
-            : speaking
-            ? {
-                y: [0, -5, 0],
-                rotate: [-1.5, 1.5, -1.5],
-                scale: [1, 1.03, 1],
-                opacity: 1,
-              }
-            : {
-                y: [0, -3, 0],
-                scale: 1,
-                opacity: 1,
-              }
-        }
-        transition={
-          mood === 'celebrate'
-            ? { duration: 0.55, ease: [0.16, 1, 0.3, 1] }
-            : {
-                repeat: Infinity,
-                duration: speaking ? 1.5 : 3.2,
-                ease: 'easeInOut',
-              }
-        }
-        className={`${dims} shrink-0 rounded-2xl overflow-hidden bg-[#DCEEEF] ring-2 ${
-          speaking ? 'ring-[#DCEEEF] shadow-lg shadow-[#9AC0C6]/25' : 'ring-[#789FA7]/55 shadow-lg shadow-black/30'
-        } flex items-center justify-center p-1`}
+    <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 ${className}`}>
+      <button
+        type="button"
+        onClick={handleTapMascot}
+        aria-label="Пайтик"
+        className={`${dims} shrink-0 self-center flex items-center justify-center bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BDD9DC] rounded-2xl transition-transform hover:scale-[1.03] ${
+          interactive ? 'cursor-pointer' : 'cursor-default'
+        }`}
       >
-        {!imgFailed ? (
-          <img
-            src={MASCOT_IMAGES[mood]}
-            alt="Пайтик — маскот курса ПитонЕГЭ"
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="w-full h-full object-contain select-none rounded-xl"
-          />
-        ) : (
-          <svg viewBox="0 0 80 80" className="w-4/5 h-4/5" aria-label="Пайтик">
-            <circle cx="40" cy="40" r="32" fill="#46646C" />
-            <circle cx="30" cy="34" r="7" fill="#EEF7F7" stroke="#161F22" strokeWidth="2.5" />
-            <circle cx="50" cy="34" r="7" fill="#EEF7F7" stroke="#161F22" strokeWidth="2.5" />
-            <circle cx="30" cy="34" r="3" fill="#161F22" />
-            <circle cx="50" cy="34" r="3" fill="#161F22" />
-            <line x1="37" y1="34" x2="43" y2="34" stroke="#161F22" strokeWidth="2.5" />
-            <path d="M 30 50 Q 40 58 50 50" fill="none" stroke="#EEF7F7" strokeWidth="3" strokeLinecap="round" />
-            <rect x="24" y="60" width="32" height="8" rx="4" fill="#9AC0C6" />
-          </svg>
-        )}
-      </motion.div>
+        <MascotSvg
+          mood={mood}
+          speaking={speaking}
+          wiggling={reacting}
+          roam={roam}
+          impulseNonce={impulseNonce}
+        />
+      </button>
 
-      {speech && (
-        <motion.div
-          key={speech}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className={`relative flex-1 border rounded-2xl px-4 py-3 text-sm leading-relaxed ${bubbleCls}`}
+      {displayedSpeech && (
+        <div
+          className={`relative flex-1 px-4 py-3 text-sm leading-relaxed glass-panel ${bubbleCls}`}
         >
-          {speech}
-        </motion.div>
+          <span className="relative z-10">{displayedSpeech}</span>
+        </div>
       )}
     </div>
   );

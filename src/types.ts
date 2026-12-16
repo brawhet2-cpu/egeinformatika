@@ -1,6 +1,12 @@
 export type PlacementLevel = 1 | 2 | 3;
 
-export type MascotMood = 'idle' | 'celebrate' | 'thinking';
+export type MascotMood =
+  | 'idle'
+  | 'talk'
+  | 'celebrate'
+  | 'thinking'
+  | 'react'
+  | 'encourage';
 
 export type NavTab = 'path' | 'theory' | 'trainer' | 'achievements';
 

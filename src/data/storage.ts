@@ -1,13 +1,8 @@
 import { ALL_LESSONS, CURRICULUM_MODULES } from './curriculum';
-import { LocalDatabase, PlacementLevel, StudentAccount } from '../types';
+import { LessonResult, LocalDatabase, PlacementLevel, StudentAccount } from '../types';
 
-export const MAX_STUDENTS = 20;
 const STORAGE_KEY = 'pitonege_local_db_v1';
-
-export const PRESET_ACCESS_CODES: string[] = Array.from(
-  { length: MAX_STUDENTS },
-  (_, i) => `PY-${String(i + 1).padStart(2, '0')}`
-);
+const FALLBACK_KEY = 'pitonege_session_backup_v1';
 
 export function todayISO(): string {
   const now = new Date();
@@ -27,14 +22,16 @@ function yesterdayISO(): string {
 }
 
 export function normalizeCode(raw: string): string {
-  return raw.trim().toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g, '').slice(0, 16);
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g, '').slice(0, 16);
+  return cleaned || 'STUDENT';
 }
 
 export function createStudentAccount(accessCode: string, name: string): StudentAccount {
   const today = todayISO();
+  const code = normalizeCode(accessCode);
   return {
-    accessCode,
-    name: name.trim() || `Ученик ${accessCode}`,
+    accessCode: code,
+    name: name.trim() || 'Ученик',
     placementCompleted: false,
     placementLevel: 1,
     placementScore: 0,
@@ -51,20 +48,152 @@ export function createStudentAccount(accessCode: string, name: string): StudentA
   };
 }
 
-export function loadDatabase(): LocalDatabase {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as LocalDatabase;
-      if (parsed && typeof parsed === 'object' && parsed.accounts && typeof parsed.accounts === 'object') {
-        return parsed;
+/**
+ * Reconciles imported/stored lessonResults against the current ALL_LESSONS list
+ * so progress from any save file version is never lost or reset to lesson 1.
+ */
+function sanitizeAccount(raw: Partial<StudentAccount>, fallbackCode = 'STUDENT'): StudentAccount {
+  const code = normalizeCode(raw.accessCode || fallbackCode);
+  const base = createStudentAccount(code, raw.name || 'Ученик');
+  const validLessonIds = new Set(ALL_LESSONS.map((l) => l.id));
+  const challengeToLesson = new Map(ALL_LESSONS.map((l) => [l.challenge.id, l.id]));
+
+  const nextResults: Record<string, LessonResult> = {};
+  const unknownResults: LessonResult[] = [];
+
+  if (raw.lessonResults && typeof raw.lessonResults === 'object') {
+    for (const [key, val] of Object.entries(raw.lessonResults)) {
+      if (!val || typeof val !== 'object') continue;
+      const item = val as Partial<LessonResult>;
+      const lessonId = validLessonIds.has(key)
+        ? key
+        : item.lessonId && validLessonIds.has(item.lessonId)
+        ? item.lessonId
+        : null;
+
+      const normalizedResult: LessonResult = {
+        lessonId: lessonId || key,
+        stars: (item.stars === 1 || item.stars === 2 || item.stars === 3 ? item.stars : 3) as 1 | 2 | 3,
+        bestAccuracy: typeof item.bestAccuracy === 'number' ? item.bestAccuracy : 100,
+        completedAt: typeof item.completedAt === 'string' ? item.completedAt : new Date().toISOString(),
+        viaPlacement: Boolean(item.viaPlacement),
+      };
+
+      if (lessonId) {
+        nextResults[lessonId] = { ...normalizedResult, lessonId };
+      } else {
+        unknownResults.push(normalizedResult);
       }
     }
-  } catch {
-    // Ignore corrupted storage and initialize fresh DB
   }
+
+  // If a save file came from an earlier lesson-ID schema, map those completions sequentially
+  if (unknownResults.length > 0) {
+    let cursor = 0;
+    for (const orphan of unknownResults) {
+      while (cursor < ALL_LESSONS.length && nextResults[ALL_LESSONS[cursor].id]) {
+        cursor++;
+      }
+      if (cursor < ALL_LESSONS.length) {
+        const mappedId = ALL_LESSONS[cursor].id;
+        nextResults[mappedId] = { ...orphan, lessonId: mappedId };
+        cursor++;
+      }
+    }
+  }
+
+  const solvedPracticeIds = Array.isArray(raw.solvedPracticeIds)
+    ? raw.solvedPracticeIds.filter((x): x is string => typeof x === 'string')
+    : [];
+
+  // Ensure any solved lesson challenge also marks its parent lesson as completed
+  for (const chId of solvedPracticeIds) {
+    const lid = challengeToLesson.get(chId);
+    if (lid && !nextResults[lid]) {
+      nextResults[lid] = {
+        lessonId: lid,
+        stars: 3,
+        bestAccuracy: 100,
+        completedAt: new Date().toISOString(),
+        viaPlacement: false,
+      };
+    }
+  }
+
+  const placementLevel: PlacementLevel =
+    raw.placementLevel === 1 || raw.placementLevel === 2 || raw.placementLevel === 3
+      ? raw.placementLevel
+      : 1;
+
+  const hasAnyProgress =
+    Object.keys(nextResults).length > 0 ||
+    solvedPracticeIds.length > 0 ||
+    (typeof raw.xp === 'number' && raw.xp > 0);
+
+  const account: StudentAccount = {
+    ...base,
+    ...raw,
+    accessCode: code,
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : base.name,
+    placementCompleted: Boolean(raw.placementCompleted) || hasAnyProgress,
+    placementLevel,
+    placementScore: typeof raw.placementScore === 'number' ? raw.placementScore : 0,
+    xp: typeof raw.xp === 'number' ? raw.xp : 0,
+    dailyXp: typeof raw.dailyXp === 'number' ? raw.dailyXp : 0,
+    dailyGoal: typeof raw.dailyGoal === 'number' && raw.dailyGoal > 0 ? raw.dailyGoal : 120,
+    streakDays: typeof raw.streakDays === 'number' && raw.streakDays >= 1 ? raw.streakDays : 1,
+    lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : base.lastActiveDate,
+    lessonResults: nextResults,
+    solvedPracticeIds,
+    unlockedBadges: Array.isArray(raw.unlockedBadges) ? raw.unlockedBadges : [],
+    savedCode: raw.savedCode && typeof raw.savedCode === 'object' ? raw.savedCode : {},
+  };
+
+  account.unlockedBadges = computeUnlockedBadges(account);
+  return account;
+}
+
+export function loadDatabase(): LocalDatabase {
+  const tryRead = (storage: Storage | undefined, key: string): LocalDatabase | null => {
+    if (!storage) return null;
+    try {
+      const raw = storage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as LocalDatabase;
+      if (parsed && typeof parsed === 'object' && parsed.accounts && typeof parsed.accounts === 'object') {
+        const sanitizedAccounts: Record<string, StudentAccount> = {};
+        for (const [k, v] of Object.entries(parsed.accounts)) {
+          if (v && typeof v === 'object') {
+            const acc = sanitizeAccount(v, k);
+            sanitizedAccounts[acc.accessCode] = acc;
+          }
+        }
+        const codes = Object.keys(sanitizedAccounts);
+        const activeCode =
+          parsed.activeCode && sanitizedAccounts[normalizeCode(parsed.activeCode)]
+            ? normalizeCode(parsed.activeCode)
+            : codes[0] || null;
+        return {
+          version: 2,
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+          activeCode,
+          accounts: sanitizedAccounts,
+        };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
+  const fromLocal = tryRead(typeof localStorage !== 'undefined' ? localStorage : undefined, STORAGE_KEY);
+  if (fromLocal && Object.keys(fromLocal.accounts).length > 0) return fromLocal;
+
+  const fromSession = tryRead(typeof sessionStorage !== 'undefined' ? sessionStorage : undefined, FALLBACK_KEY);
+  if (fromSession && Object.keys(fromSession.accounts).length > 0) return fromSession;
+
   return {
-    version: 1,
+    version: 2,
     updatedAt: new Date().toISOString(),
     activeCode: null,
     accounts: {},
@@ -72,14 +201,20 @@ export function loadDatabase(): LocalDatabase {
 }
 
 export function saveDatabase(db: LocalDatabase): void {
+  const payload = JSON.stringify({
+    ...db,
+    version: 2,
+    updatedAt: new Date().toISOString(),
+  });
   try {
-    const updated: LocalDatabase = {
-      ...db,
-      updatedAt: new Date().toISOString(),
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(STORAGE_KEY, payload);
   } catch {
-    // Storage quota exceeded or unavailable
+    // Ignore storage quota errors
+  }
+  try {
+    sessionStorage.setItem(FALLBACK_KEY, payload);
+  } catch {
+    // Ignore sessionStorage errors
   }
 }
 
@@ -254,132 +389,104 @@ export function downloadJsonFile(filename: string, data: unknown): void {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportDatabasePayload(db: LocalDatabase, singleCode?: string) {
-  if (singleCode && db.accounts[singleCode]) {
-    return {
-      app: 'PitonEGE',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      scope: 'student',
-      accounts: { [singleCode]: db.accounts[singleCode] },
-      activeCode: singleCode,
-    };
-  }
+export function exportAccountPayload(account: StudentAccount) {
   return {
     app: 'PitonEGE',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
-    scope: 'class',
-    accounts: db.accounts,
-    activeCode: db.activeCode,
+    activeCode: account.accessCode,
+    account,
+    accounts: { [account.accessCode]: account },
   };
 }
 
+function accountProgressScore(acc: StudentAccount): number {
+  return Object.keys(acc.lessonResults).length * 1000 + acc.solvedPracticeIds.length * 100 + acc.xp;
+}
+
+/**
+ * Imports any PitonEGE JSON save file (v1 multi-account, v2 single-account, or raw StudentAccount),
+ * restores all progress, sets the restored profile as active, and persists synchronously.
+ */
 export function mergeImportedSave(
   rawJson: string,
   currentDb: LocalDatabase
-): { ok: true; db: LocalDatabase; message: string } | { ok: false; message: string } {
+): { ok: true; db: LocalDatabase; account: StudentAccount; message: string } | { ok: false; message: string } {
   try {
-    const parsed = JSON.parse(rawJson);
-    if (!parsed || typeof parsed !== 'object' || !parsed.accounts || typeof parsed.accounts !== 'object') {
-      return { ok: false, message: 'Файл не похож на сохранение ПитонЕГЭ.' };
+    const cleanJson = rawJson.replace(/^\uFEFF/, '').trim();
+    const parsed = JSON.parse(cleanJson);
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, message: 'Файл не является сохранением ПитонЕГЭ.' };
     }
-    const mergedAccounts: Record<string, StudentAccount> = { ...currentDb.accounts };
-    let importedCount = 0;
-    let lastCode: string | null = null;
 
-    for (const [rawCode, acc] of Object.entries(parsed.accounts)) {
-      const code = normalizeCode(rawCode);
-      if (!code || !acc || typeof acc !== 'object') continue;
-      if (!(code in mergedAccounts) && Object.keys(mergedAccounts).length >= MAX_STUDENTS) {
-        continue;
+    const candidates: StudentAccount[] = [];
+
+    // Format A: v2 explicit `account` object
+    if (parsed.account && typeof parsed.account === 'object') {
+      candidates.push(sanitizeAccount(parsed.account, parsed.activeCode || 'STUDENT'));
+    }
+
+    // Format B: v1/v2 `accounts` map
+    if (parsed.accounts && typeof parsed.accounts === 'object') {
+      for (const [rawCode, acc] of Object.entries(parsed.accounts)) {
+        if (acc && typeof acc === 'object') {
+          candidates.push(sanitizeAccount(acc as Partial<StudentAccount>, rawCode));
+        }
       }
-      const candidate = acc as Partial<StudentAccount>;
-      const base = createStudentAccount(code, candidate.name || `Ученик ${code}`);
-      mergedAccounts[code] = {
-        ...base,
-        ...candidate,
-        accessCode: code,
-        lessonResults: candidate.lessonResults && typeof candidate.lessonResults === 'object' ? candidate.lessonResults : {},
-        solvedPracticeIds: Array.isArray(candidate.solvedPracticeIds) ? candidate.solvedPracticeIds : [],
-        unlockedBadges: Array.isArray(candidate.unlockedBadges) ? candidate.unlockedBadges : [],
-        savedCode: candidate.savedCode && typeof candidate.savedCode === 'object' ? candidate.savedCode : {},
-      };
-      importedCount++;
-      lastCode = code;
     }
 
-    if (importedCount === 0) {
-      return { ok: false, message: 'Не удалось найти профили учеников в этом файле (или достигнут лимит 20).' };
+    // Format C: Direct raw StudentAccount JSON
+    if (
+      candidates.length === 0 &&
+      ('lessonResults' in parsed || 'xp' in parsed || 'accessCode' in parsed)
+    ) {
+      candidates.push(sanitizeAccount(parsed as Partial<StudentAccount>, 'STUDENT'));
     }
 
-    const nextActive =
-      parsed.activeCode && mergedAccounts[normalizeCode(parsed.activeCode)]
-        ? normalizeCode(parsed.activeCode)
-        : lastCode || currentDb.activeCode;
+    if (candidates.length === 0) {
+      return { ok: false, message: 'В файле не найден профиль с прогрессом.' };
+    }
 
+    // Pick the activeCode match if it has progress, otherwise the richest profile in the file
+    const preferredCode = parsed.activeCode ? normalizeCode(String(parsed.activeCode)) : null;
+    const sortedByProgress = [...candidates].sort(
+      (a, b) => accountProgressScore(b) - accountProgressScore(a)
+    );
+    const preferredMatch = preferredCode
+      ? candidates.find((c) => c.accessCode === preferredCode)
+      : undefined;
+
+    const chosen =
+      preferredMatch && accountProgressScore(preferredMatch) >= accountProgressScore(sortedByProgress[0])
+        ? preferredMatch
+        : sortedByProgress[0];
+
+    const nextAccounts: Record<string, StudentAccount> = { ...currentDb.accounts };
+    for (const c of candidates) {
+      nextAccounts[c.accessCode] = c;
+    }
+
+    const nextDb: LocalDatabase = {
+      version: 2,
+      updatedAt: new Date().toISOString(),
+      activeCode: chosen.accessCode,
+      accounts: nextAccounts,
+    };
+
+    // Persist immediately so even an instant refresh keeps the restored profile
+    saveDatabase(nextDb);
+
+    const lessonsDone = Object.keys(chosen.lessonResults).length;
     return {
       ok: true,
-      db: {
-        version: 1,
-        updatedAt: new Date().toISOString(),
-        activeCode: nextActive,
-        accounts: mergedAccounts,
-      },
-      message: `Загружено профилей: ${importedCount}. Прогресс восстановлен!`,
+      db: nextDb,
+      account: chosen,
+      message: `Прогресс загружен: ${chosen.name} · пройдено ${lessonsDone} из ${ALL_LESSONS.length} уроков · ${chosen.xp} XP`,
     };
   } catch {
-    return { ok: false, message: 'Ошибка чтения файла JSON. Проверьте формат файла.' };
-  }
-}
-
-export function encodePortableCode(account: StudentAccount): string {
-  const payload = JSON.stringify({
-    c: account.accessCode,
-    n: account.name,
-    p: account.placementCompleted ? 1 : 0,
-    l: account.placementLevel,
-    s: account.placementScore,
-    x: account.xp,
-    d: account.streakDays,
-    r: account.lessonResults,
-    pr: account.solvedPracticeIds,
-    b: account.unlockedBadges,
-  });
-  const bytes = new TextEncoder().encode(payload);
-  let bin = '';
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b);
-  });
-  return 'PYEGE1:' + btoa(bin);
-}
-
-export function decodePortableCode(token: string): StudentAccount | null {
-  try {
-    const clean = token.trim();
-    if (!clean.startsWith('PYEGE1:')) return null;
-    const bin = atob(clean.slice(7));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const parsed = JSON.parse(new TextDecoder().decode(bytes));
-    const code = normalizeCode(String(parsed.c || ''));
-    if (!code) return null;
-    const base = createStudentAccount(code, String(parsed.n || ''));
-    return {
-      ...base,
-      placementCompleted: Boolean(parsed.p),
-      placementLevel: ([1, 2, 3].includes(parsed.l) ? parsed.l : 1) as PlacementLevel,
-      placementScore: Number(parsed.s) || 0,
-      xp: Number(parsed.x) || 0,
-      streakDays: Math.max(1, Number(parsed.d) || 1),
-      lessonResults: parsed.r && typeof parsed.r === 'object' ? parsed.r : {},
-      solvedPracticeIds: Array.isArray(parsed.pr) ? parsed.pr : [],
-      unlockedBadges: Array.isArray(parsed.b) ? parsed.b : [],
-    };
-  } catch {
-    return null;
+    return { ok: false, message: 'Не удалось прочитать файл сохранения. Проверьте формат JSON.' };
   }
 }

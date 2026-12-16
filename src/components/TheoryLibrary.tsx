@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -61,7 +60,7 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      {/* Vector-Adorned Header Banner & Part Switcher */}
+      {/* Header Banner & Part Switcher */}
       <section
         className={`relative overflow-hidden rounded-3xl p-6 sm:p-7 text-white border flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-xl shadow-black/25 ${
           part === 'python'
@@ -76,12 +75,10 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
 
         <div className="relative z-10">
           <p className="text-xs font-semibold text-[#BDD9DC] mb-1">
-            Пошаговый интерактивный учебник · По 1 короткому экрану за раз
+            Справочник с примерами кода
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
-            {part === 'python'
-              ? 'Часть 1 · Теория языка Python с нуля'
-              : 'Часть 2 · Разбор алгоритмов ЕГЭ'}
+            {part === 'python' ? 'Основы Python' : 'Алгоритмы для ЕГЭ'}
           </h1>
         </div>
 
@@ -96,7 +93,7 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
                 : 'text-[#C4DFE2] hover:text-white'
             }`}
           >
-            1. Основы Python
+            Основы Python
           </button>
           <button
             type="button"
@@ -107,14 +104,14 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
                 : 'text-[#C4DFE2] hover:text-white'
             }`}
           >
-            2. Задания ЕГЭ
+            Задания ЕГЭ
           </button>
         </div>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Topic Navigator */}
-        <aside className="lg:col-span-4 bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-3xl p-4 space-y-4 shadow-xl shadow-black/25">
+        <aside className="lg:col-span-4 bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl p-4 space-y-4 shadow-xl shadow-black/25">
           {partModules.map((mod) => (
             <div key={mod.id}>
               <div className="text-xs font-bold text-[#8BB0B6] px-2.5 pb-1.5">
@@ -129,7 +126,7 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
                       key={lesson.id}
                       type="button"
                       onClick={() => handleSelectLesson(lesson.id)}
-                      className={`w-full text-left px-3 py-2.5 rounded-2xl transition-all flex items-center justify-between gap-2.5 cursor-pointer border ${
+                      className={`w-full text-left px-3 py-2.5 rounded-2xl transition-colors flex items-center justify-between gap-2.5 cursor-pointer border ${
                         isActive
                           ? 'bg-gradient-to-r from-[#314A52] to-[#466770] border-[#BDD9DC]/50 text-white shadow-md'
                           : 'border-transparent hover:bg-[#233238] text-[#DCEEEF]'
@@ -143,7 +140,7 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
                           }`}
                         >
                           {lesson.theory.length}{' '}
-                          {lesson.theory.length === 1 ? 'шаг' : 'шага'} теории
+                          {lesson.theory.length === 1 ? 'карточка' : 'карточки'}
                           {lesson.egeTag ? ` · ${lesson.egeTag}` : ''}
                         </div>
                       </div>
@@ -158,171 +155,164 @@ export function TheoryLibrary({ completedLessonIds, onOpenLesson }: TheoryLibrar
           ))}
         </aside>
 
-        {/* Right: Single Focused Bite-Sized Theory Card */}
+        {/* Right: Focused Theory Card */}
         <section className="lg:col-span-8">
-          <AnimatePresence mode="wait">
-            <motion.article
-              key={`${activeLesson.id}-${safeCardIdx}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-3xl overflow-hidden shadow-2xl shadow-black/30"
-            >
-              {/* Card Progress Bar */}
-              <div className="px-6 sm:px-8 pt-6 pb-4 bg-[#151F23] border-b border-[#789FA7]/25">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#BDD9DC]">
-                    <BookOpen className="w-4 h-4" />
-                    <span>{activeLesson.title}</span>
-                  </div>
-                  <span className="text-xs font-mono font-semibold text-[#9AC0C6] tabular-nums">
-                    Карточка {safeCardIdx + 1} из {activeLesson.theory.length}
-                  </span>
+          <article
+            key={`${activeLesson.id}-${safeCardIdx}`}
+            className="bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl overflow-hidden shadow-2xl shadow-black/30"
+          >
+            {/* Card Progress Bar */}
+            <div className="px-6 sm:px-8 pt-6 pb-4 bg-[#151F23] border-b border-[#789FA7]/25">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#BDD9DC]">
+                  <BookOpen className="w-4 h-4" />
+                  <span>{activeLesson.title}</span>
                 </div>
-
-                {/* Step Progress Bars */}
-                <div className="flex items-center gap-2">
-                  {activeLesson.theory.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setCardIndex(idx);
-                        setOutput(null);
-                      }}
-                      aria-label={`Перейти к карточке ${idx + 1}`}
-                      className={`h-2 flex-1 rounded-full transition-colors cursor-pointer ${
-                        idx <= safeCardIdx
-                          ? 'bg-gradient-to-r from-[#789FA7] to-[#DCEEEF]'
-                          : 'bg-[#26363C] hover:bg-[#354B52]'
-                      }`}
-                    />
-                  ))}
-                </div>
+                <span className="text-xs font-mono font-semibold text-[#9AC0C6] tabular-nums">
+                  {safeCardIdx + 1} / {activeLesson.theory.length}
+                </span>
               </div>
 
-              {/* Card Body */}
-              <div className="p-6 sm:p-8 space-y-5">
-                <div>
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-white mb-2">
-                    {block.title}
-                  </h2>
-                  <p className="text-base font-semibold text-[#DCEEEF] leading-snug mb-2">
-                    {block.lead}
-                  </p>
-                  <p className="text-sm sm:text-base text-[#B7D3D6] leading-relaxed">
-                    {block.explanation}
-                  </p>
-                </div>
-
-                {block.visualSteps && block.visualSteps.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {block.visualSteps.map((vs, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-2xl px-4 py-3 border bg-[#223238] border-[#789FA7]/35"
-                      >
-                        <div className="text-xs font-semibold text-[#9AC0C6] mb-1">
-                          {vs.label}
-                        </div>
-                        <div className="font-mono text-xs sm:text-sm font-medium text-[#EEF7F7] break-words">
-                          {vs.value}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Runnable Example */}
-                <div className="bg-[#0F1619] rounded-2xl overflow-hidden border border-[#5B8088]/40">
-                  <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#5B8088]/25 bg-[#151F23]">
-                    <span className="font-mono text-xs text-[#9AC0C6]">Живой пример Python</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRunSnippet(block.code)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#DCEEEF] hover:bg-white text-xs font-bold text-[#131A1D] transition-colors cursor-pointer"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Запустить</span>
-                    </button>
-                  </div>
-                  <pre className="p-4 text-sm font-mono text-[#EEF7F7] overflow-x-auto leading-relaxed">
-                    <code>{block.code}</code>
-                  </pre>
-                  {output && (
-                    <div className="px-4 py-3 bg-[#0B1114] border-t border-[#5B8088]/25 font-mono text-xs">
-                      <div className="text-[#789FA7] mb-1">Вывод:</div>
-                      <div className={output.error ? 'text-rose-300' : 'text-emerald-300 whitespace-pre-wrap'}>
-                        {output.error || output.stdout}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Takeaway */}
-                <Mascot
-                  mood="idle"
-                  size="sm"
-                  tone="mist"
-                  speech={`Главное: ${block.takeaway}`}
-                />
-
-                {/* Step Navigation Footer */}
-                <div className="pt-4 border-t border-[#789FA7]/20 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {activeLesson.theory.map((_, idx) => (
                   <button
+                    key={idx}
                     type="button"
-                    disabled={safeCardIdx === 0}
                     onClick={() => {
-                      setCardIndex((i) => Math.max(0, i - 1));
+                      setCardIndex(idx);
                       setOutput(null);
                     }}
-                    className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#DCEEEF] bg-[#233339] hover:bg-[#30454C] disabled:opacity-35 border border-[#789FA7]/30 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Предыдущий шаг</span>
-                  </button>
+                    aria-label={`Карточка ${idx + 1}`}
+                    className={`h-2 flex-1 rounded-full transition-colors cursor-pointer ${
+                      idx <= safeCardIdx
+                        ? 'bg-gradient-to-r from-[#789FA7] to-[#DCEEEF]'
+                        : 'bg-[#26363C] hover:bg-[#354B52]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {safeCardIdx + 1 < activeLesson.theory.length ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCardIndex((i) => i + 1);
-                          setOutput(null);
-                        }}
-                        className="min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-xl transition-colors cursor-pointer"
-                      >
-                        <span>Следующий шаг</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    ) : (
-                      <>
-                        {nextLessonInPart && (
-                          <button
-                            type="button"
-                            onClick={() => handleSelectLesson(nextLessonInPart.id)}
-                            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#DCEEEF] bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/30 rounded-xl transition-colors cursor-pointer"
-                          >
-                            <span>Следующая тема</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+            {/* Card Body */}
+            <div className="p-6 sm:p-8 space-y-5">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-white mb-2">
+                  {block.title}
+                </h2>
+                <p className="text-base font-semibold text-[#DCEEEF] leading-snug mb-2">
+                  {block.lead}
+                </p>
+                <p className="text-sm sm:text-base text-[#B7D3D6] leading-relaxed">
+                  {block.explanation}
+                </p>
+              </div>
+
+              {block.visualSteps && block.visualSteps.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {block.visualSteps.map((vs, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-2xl px-4 py-3 border bg-[#223238] border-[#789FA7]/35"
+                    >
+                      <div className="text-xs font-semibold text-[#9AC0C6] mb-1">
+                        {vs.label}
+                      </div>
+                      <div className="font-mono text-xs sm:text-sm font-medium text-[#EEF7F7] break-words">
+                        {vs.value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Runnable Example */}
+              <div className="bg-[#0F1619] rounded-2xl overflow-hidden border border-[#5B8088]/40">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#5B8088]/25 bg-[#151F23]">
+                  <span className="font-mono text-xs text-[#9AC0C6]">example.py</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRunSnippet(block.code)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#DCEEEF] hover:bg-white text-xs font-bold text-[#131A1D] transition-colors cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Запустить</span>
+                  </button>
+                </div>
+                <pre className="p-4 text-sm font-mono text-[#EEF7F7] overflow-x-auto leading-relaxed">
+                  <code>{block.code}</code>
+                </pre>
+                {output && (
+                  <div className="px-4 py-3 bg-[#0B1114] border-t border-[#5B8088]/25 font-mono text-xs">
+                    <div className="text-[#789FA7] mb-1">Вывод:</div>
+                    <div className={output.error ? 'text-rose-300' : 'text-emerald-300 whitespace-pre-wrap'}>
+                      {output.error || output.stdout}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Takeaway */}
+              <Mascot
+                mood="talk"
+                size="sm"
+                tone="mist"
+                speech={`Главное: ${block.takeaway}`}
+              />
+
+              {/* Step Navigation Footer */}
+              <div className="pt-4 border-t border-[#789FA7]/20 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={safeCardIdx === 0}
+                  onClick={() => {
+                    setCardIndex((i) => Math.max(0, i - 1));
+                    setOutput(null);
+                  }}
+                  className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#DCEEEF] bg-[#233339] hover:bg-[#30454C] disabled:opacity-35 border border-[#789FA7]/30 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Назад</span>
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {safeCardIdx + 1 < activeLesson.theory.length ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardIndex((i) => i + 1);
+                        setOutput(null);
+                      }}
+                      className="min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-xl transition-colors cursor-pointer"
+                    >
+                      <span>Далее</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <>
+                      {nextLessonInPart && (
                         <button
                           type="button"
-                          onClick={() => onOpenLesson(activeLesson)}
-                          className="min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-xl transition-colors cursor-pointer"
+                          onClick={() => handleSelectLesson(nextLessonInPart.id)}
+                          className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#DCEEEF] bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/30 rounded-xl transition-colors cursor-pointer"
                         >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Пройти урок (+{activeLesson.xpReward} XP)</span>
+                          <span>Следующая тема</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </button>
-                      </>
-                    )}
-                  </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onOpenLesson(activeLesson)}
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-xl transition-colors cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Пройти урок</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
-            </motion.article>
-          </AnimatePresence>
+            </div>
+          </article>
         </section>
       </div>
     </div>

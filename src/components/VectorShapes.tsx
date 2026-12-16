@@ -17,7 +17,7 @@ export function VectorBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none overflow-hidden z-0 select-none"
+      className="fixed inset-0 pointer-events-none overflow-hidden z-0 select-none [contain:strict] transform-gpu"
     >
       {/* Top-right flowing sculptural ribbon fan */}
       <svg

@@ -30,25 +30,25 @@ export function ConfettiBurst({ active }: ConfettiBurstProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const width = window.innerWidth;
     const height = window.innerHeight;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
 
-    const particles: Particle[] = Array.from({ length: 70 }, () => {
+    const particles: Particle[] = Array.from({ length: 36 }, () => {
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
-      const speed = 6 + Math.random() * 10;
+      const speed = 6 + Math.random() * 9;
       return {
-        x: width / 2 + (Math.random() - 0.5) * 180,
+        x: width / 2 + (Math.random() - 0.5) * 160,
         y: height * 0.45,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 2,
-        size: 5 + Math.random() * 6,
+        size: 5 + Math.random() * 5,
         color: COLORS[Math.floor(Math.random() * COLORS.length)],
         rotation: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.25,
+        vr: (Math.random() - 0.5) * 0.2,
         alpha: 1,
       };
     });
@@ -60,10 +60,10 @@ export function ConfettiBurst({ active }: ConfettiBurstProps) {
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.28;
+        p.vy += 0.3;
         p.vx *= 0.99;
         p.rotation += p.vr;
-        p.alpha -= 0.012;
+        p.alpha -= 0.016;
         if (p.alpha > 0) {
           alive = true;
           ctx.save();
@@ -83,7 +83,10 @@ export function ConfettiBurst({ active }: ConfettiBurstProps) {
     };
 
     rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ctx.clearRect(0, 0, width, height);
+    };
   }, [active]);
 
   if (!active) return null;

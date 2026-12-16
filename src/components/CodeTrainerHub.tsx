@@ -39,10 +39,10 @@ export function CodeTrainerHub({
 
         <div className="relative z-10">
           <p className="text-xs font-semibold text-[#BDD9DC] mb-1 tabular-nums">
-            Тренажёр кода Python · Решено {solvedCount} из {ALL_TRAINER_CHALLENGES.length} задач
+            Решено {solvedCount} из {ALL_TRAINER_CHALLENGES.length} задач
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
-            Практика: от базового Python к заданиям ЕГЭ
+            Тренажёр кода Python
           </h1>
         </div>
 
@@ -69,7 +69,7 @@ export function CodeTrainerHub({
         {/* Problem List */}
         <aside className="lg:col-span-4 bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-3xl p-4 shadow-xl shadow-black/25">
           <div className="text-xs font-bold text-[#8BB0B6] px-2 pb-3 border-b border-[#789FA7]/20">
-            Список задач ({filtered.length})
+            Задачи
           </div>
           <div className="mt-2 space-y-1 max-h-[300px] lg:max-h-[600px] overflow-y-auto pr-1">
             {filtered.map((ch) => {

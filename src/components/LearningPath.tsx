@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import React, { useRef, useState } from 'react';
 import {
   Check,
   Flame,
@@ -7,13 +7,17 @@ import {
   Star,
   Trophy,
   Download,
+  FileUp,
   RotateCcw,
   Award,
   Sparkles,
   BookOpen,
   GraduationCap,
+  Lightbulb,
+  RefreshCw,
 } from 'lucide-react';
 import { ALL_LESSONS, CURRICULUM_MODULES, LEVEL_LABELS } from '../data/curriculum';
+import { DAILY_PYTHON_TRICKS } from '../data/lessonTips';
 import { getNextRecommendedLessonId, isLessonUnlocked } from '../data/storage';
 import { CurriculumModule, Lesson, StudentAccount } from '../types';
 import { Mascot } from './Mascot';
@@ -26,13 +30,9 @@ interface LearningPathProps {
   onStartLesson: (lesson: Lesson) => void;
   onRetakePlacement: () => void;
   onExportSave: () => void;
-  onOpenAccountModal: () => void;
+  onImportSave: (raw: string) => { ok: boolean; message: string };
 }
 
-/**
- * Distinct tonal variations strictly sampled from the photo's monochrome
- * deep-petrol to luminous sea-glass ramp, each paired with unique vector art.
- */
 const ACCENT_MAP: Record<
   CurriculumModule['accentColor'],
   {
@@ -49,8 +49,8 @@ const ACCENT_MAP: Record<
   }
 > = {
   teal: {
-    headerGrad: 'bg-gradient-to-r from-[#1E3136] via-[#2F4B52] to-[#466870]',
-    trailBg: 'bg-[#172125]/95 trail-dots',
+    headerGrad: 'bg-gradient-to-r from-[#1D2F35] via-[#2D4951] to-[#436670]',
+    trailBg: 'bg-[#162024] trail-dots',
     cardBorder: 'border-[#789FA7]/35',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -61,8 +61,8 @@ const ACCENT_MAP: Record<
     vector: 'ribbons',
   },
   blue: {
-    headerGrad: 'bg-gradient-to-r from-[#23383E] via-[#37555D] to-[#527780]',
-    trailBg: 'bg-[#192428]/95 trail-dots',
+    headerGrad: 'bg-gradient-to-r from-[#22363C] via-[#36545C] to-[#50757E]',
+    trailBg: 'bg-[#182327] trail-dots',
     cardBorder: 'border-[#8BB0B6]/35',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -74,7 +74,7 @@ const ACCENT_MAP: Record<
   },
   violet: {
     headerGrad: 'bg-gradient-to-r from-[#1A2A2F] via-[#2C444B] to-[#3E5E66]',
-    trailBg: 'bg-[#162024]/95 trail-dots',
+    trailBg: 'bg-[#151F23] trail-dots',
     cardBorder: 'border-[#789FA7]/35',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -85,8 +85,8 @@ const ACCENT_MAP: Record<
     vector: 'circles',
   },
   emerald: {
-    headerGrad: 'bg-gradient-to-r from-[#273E44] via-[#3E5E66] to-[#5A8088]',
-    trailBg: 'bg-[#182327]/95 trail-dots',
+    headerGrad: 'bg-gradient-to-r from-[#263C42] via-[#3C5C64] to-[#587E86]',
+    trailBg: 'bg-[#172226] trail-dots',
     cardBorder: 'border-[#9AC0C6]/35',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -98,7 +98,7 @@ const ACCENT_MAP: Record<
   },
   amber: {
     headerGrad: 'bg-gradient-to-r from-[#1F3338] via-[#345058] to-[#4D727B]',
-    trailBg: 'bg-[#172226]/95 trail-dots',
+    trailBg: 'bg-[#162125] trail-dots',
     cardBorder: 'border-[#8BB0B6]/40',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -110,7 +110,7 @@ const ACCENT_MAP: Record<
   },
   indigo: {
     headerGrad: 'bg-gradient-to-r from-[#253A40] via-[#3C5B63] to-[#567C85]',
-    trailBg: 'bg-[#192529]/95 trail-dots',
+    trailBg: 'bg-[#182428] trail-dots',
     cardBorder: 'border-[#9AC0C6]/35',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -122,7 +122,7 @@ const ACCENT_MAP: Record<
   },
   rose: {
     headerGrad: 'bg-gradient-to-r from-[#1C2E33] via-[#314D55] to-[#4A6F78]',
-    trailBg: 'bg-[#172125]/95 trail-dots',
+    trailBg: 'bg-[#162024] trail-dots',
     cardBorder: 'border-[#8BB0B6]/40',
     activeBtn: 'bg-[#DCEEEF] hover:bg-white text-[#131A1D]',
     activeShadow: 'shadow-[0_6px_0_0_#6B8E95]',
@@ -141,8 +141,13 @@ export function LearningPath({
   onStartLesson,
   onRetakePlacement,
   onExportSave,
-  onOpenAccountModal,
+  onImportSave,
 }: LearningPathProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [trickIdx, setTrickIdx] = useState(
+    () => new Date().getDate() % DAILY_PYTHON_TRICKS.length
+  );
+
   const completedCount = Object.keys(account.lessonResults).length;
   const totalLessons = ALL_LESSONS.length;
   const overallPct = Math.round((completedCount / totalLessons) * 100);
@@ -158,12 +163,26 @@ export function LearningPath({
   const pythonDone = pythonLessons.filter((l) => Boolean(account.lessonResults[l.id])).length;
   const egeDone = egeLessons.filter((l) => Boolean(account.lessonResults[l.id])).length;
 
+  const dailyTrick = DAILY_PYTHON_TRICKS[trickIdx];
+
   const mascotSpeech =
     completedCount === totalLessons
-      ? 'Невероятно! Ты освоил весь Python и прошёл все задания ЕГЭ!'
+      ? 'Весь курс пройден! Нажми на меня, если хочешь ещё совет по ЕГЭ.'
       : nextLesson.part === 'python'
-      ? `Сначала спокойно освоим базу Python: следующий шаг — «${nextLesson.title}» (${nextLesson.durationMin} мин).`
-      : `База Python готова — переходим к баллам экзамена! Следующая тема: «${nextLesson.title}».`;
+      ? `Следующий урок — «${nextLesson.title}». Нажми на меня, чтобы получить лайфхак!`
+      : `Переходим к задачам экзамена! Следующий урок — «${nextLesson.title}».`;
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      onImportSave(text);
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  };
 
   let globalLessonCursor = 0;
 
@@ -175,10 +194,12 @@ export function LearningPath({
     return (
       <section
         key={mod.id}
-        className={`rounded-3xl overflow-hidden border ${accent.cardBorder} shadow-xl shadow-black/25`}
+        className={`rounded-3xl overflow-hidden border ${accent.cardBorder} glass-panel`}
       >
-        {/* Sculptural Sea-Glass Module Banner */}
-        <div className={`relative overflow-hidden ${accent.headerGrad} text-white px-5 sm:px-7 py-5 border-b border-[#9AC0C6]/25`}>
+        {/* Module Header */}
+        <div
+          className={`relative overflow-hidden ${accent.headerGrad} text-white px-5 sm:px-7 py-5 border-b border-[#9AC0C6]/25`}
+        >
           <BannerVectorArt
             variant={accent.vector}
             className="absolute -right-6 -bottom-4 w-56 sm:w-64 opacity-75"
@@ -187,7 +208,7 @@ export function LearningPath({
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-[#BDD9DC]">{mod.stageLabel}</span>
               <span className="text-xs text-[#EEF7F7] font-mono font-bold tabular-nums">
-                {modCompleted} / {mod.lessons.length} уроков
+                {modCompleted} / {mod.lessons.length}
               </span>
             </div>
             <h2 className="font-display text-lg sm:text-xl font-bold leading-snug">
@@ -197,7 +218,7 @@ export function LearningPath({
           </div>
         </div>
 
-        {/* Deep Tinted Winding Stepping-Stone Trail */}
+        {/* Lightweight Winding Trail */}
         <div className={`${accent.trailBg} px-4 sm:px-8 py-8 relative`}>
           <div className="flex flex-col items-center relative">
             {mod.lessons.map((lesson, localIdx) => {
@@ -213,22 +234,14 @@ export function LearningPath({
 
               return (
                 <div key={lesson.id} className="w-full flex flex-col items-center">
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-40px' }}
-                    transition={{ duration: 0.25 }}
+                  <div
                     style={{ transform: `translateX(${offsetPx}px)` }}
                     className="relative z-10 flex flex-col items-center max-w-[260px]"
                   >
                     {isCurrent && (
-                      <motion.div
-                        animate={{ y: [0, -4, 0] }}
-                        transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-                        className="mb-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] rounded-xl px-3 py-1 shadow-md whitespace-nowrap"
-                      >
-                        Ваш следующий шаг
-                      </motion.div>
+                      <div className="mb-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] rounded-xl px-3 py-1 shadow-md whitespace-nowrap">
+                        Следующий урок
+                      </div>
                     )}
 
                     <button
@@ -236,14 +249,14 @@ export function LearningPath({
                       disabled={!unlocked}
                       onClick={() => onStartLesson(lesson)}
                       aria-label={`Урок ${lesson.order}: ${lesson.title}`}
-                      className={`group relative w-[78px] h-[78px] rounded-[26px] flex flex-col items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-4 ${accent.ring} ${
+                      className={`group relative w-[80px] h-[80px] rounded-[28px] flex flex-col items-center justify-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-4 ${accent.ring} ${
                         result
                           ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_6px_0_0_#065F46] active:translate-y-1 active:shadow-[0_2px_0_0_#065F46] cursor-pointer'
                           : isCurrent
                           ? `${accent.activeBtn} ${accent.activeShadow} active:translate-y-1 cursor-pointer ring-4 ${accent.ring}`
                           : unlocked
                           ? `bg-[#151F23] border-2 ${accent.nodeOutline} shadow-[0_5px_0_0_rgba(0,0,0,0.4)] active:translate-y-1 cursor-pointer`
-                          : 'bg-[#12191C]/85 border-2 border-[#2D3E44] text-[#516B73] cursor-not-allowed'
+                          : 'bg-[#12191C] border-2 border-[#2D3E44] text-[#516B73] cursor-not-allowed'
                       }`}
                     >
                       {result ? (
@@ -276,11 +289,11 @@ export function LearningPath({
                       </div>
                       <div className="text-xs text-[#9AC0C6] mt-0.5 tabular-nums">
                         {lesson.egeTag ? `${lesson.egeTag} · ` : `Урок ${lesson.order} · `}
-                        {lesson.durationMin} мин · +{lesson.xpReward} XP
+                        {lesson.durationMin} мин
                         {result?.viaPlacement ? ' · Зачтён' : ''}
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
 
                   {localIdx < mod.lessons.length - 1 && (
                     <svg
@@ -304,7 +317,7 @@ export function LearningPath({
               );
             })}
 
-            {/* Module Milestone Row */}
+            {/* Module Footer Status */}
             <div className="mt-6 pt-4 border-t border-[#789FA7]/20 w-full flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div
@@ -318,12 +331,12 @@ export function LearningPath({
                 </div>
                 <div>
                   <div className="text-sm font-bold text-[#EEF7F7]">
-                    Рубеж модуля {mod.order}
+                    {modAllDone ? 'Модуль завершён' : `Модуль ${mod.order}`}
                   </div>
                   <div className="text-xs text-[#9AC0C6]">
                     {modAllDone
-                      ? 'Модуль завершён — награда открыта'
-                      : 'Закройте все уроки модуля, чтобы открыть рубеж'}
+                      ? 'Все уроки модуля пройдены'
+                      : `Осталось уроков: ${mod.lessons.length - modCompleted}`}
                   </div>
                 </div>
               </div>
@@ -332,7 +345,7 @@ export function LearningPath({
                   modAllDone ? 'text-emerald-300' : 'text-[#8BB0B6]'
                 }`}
               >
-                {modAllDone ? 'Закрыт' : 'В пути'}
+                {modAllDone ? 'Готово' : 'В процессе'}
               </span>
             </div>
           </div>
@@ -343,18 +356,26 @@ export function LearningPath({
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Main Winding Lesson Path */}
         <div className="lg:col-span-8 space-y-8">
-          {/* Sculptural Sea-Glass Continue Hero Card */}
-          <section className="relative overflow-hidden bg-[#1A282D] text-white border border-[#8BB0B6]/40 rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-2xl shadow-black/35">
+          {/* Continue Hero Card */}
+          <section className="relative overflow-hidden bg-[#1A282D] text-white border border-[#8BB0B6]/40 rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 glass-panel">
             <img
               src={RIBBON_TEXTURE}
               alt=""
               aria-hidden="true"
               className="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none select-none"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#12191C]/92 via-[#19262B]/82 to-[#273E44]/60 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#11191C]/94 via-[#18252A]/82 to-[#273E44]/55 pointer-events-none" />
             <BannerVectorArt
               variant="ribbons"
               className="absolute -right-8 -top-4 w-72 opacity-65"
@@ -362,125 +383,149 @@ export function LearningPath({
 
             <div className="relative z-10 min-w-0">
               <div className="text-xs font-semibold text-[#BDD9DC] mb-1.5 tabular-nums">
-                {LEVEL_LABELS[account.placementLevel].title} · Пройдено {completedCount} из {totalLessons} ({overallPct}%)
+                {LEVEL_LABELS[account.placementLevel].title} · Пройдено {completedCount} из {totalLessons} · {overallPct}%
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-bold leading-snug text-white">
-                {completedCount === totalLessons ? 'Весь курс успешно завершён!' : nextLesson.title}
+                {completedCount === totalLessons ? 'Курс завершён!' : nextLesson.title}
               </h1>
               <p className="text-sm text-[#DCEEEF] mt-1">{nextLesson.subtitle}</p>
             </div>
             <button
               type="button"
               onClick={() => onStartLesson(nextLesson)}
-              className="relative z-10 min-h-[48px] shrink-0 flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white active:scale-[0.98] text-[#131A1D] font-bold text-sm rounded-2xl px-6 py-3 transition-all whitespace-nowrap cursor-pointer shadow-lg shadow-black/25"
+              className="relative z-10 min-h-[48px] shrink-0 flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white active:scale-[0.98] text-[#131A1D] font-bold text-sm rounded-2xl px-6 py-3 transition-colors whitespace-nowrap cursor-pointer shadow-lg shadow-black/25"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>{completedCount === 0 ? 'Начать с теории' : 'Продолжить'}</span>
+              <span>{completedCount === 0 ? 'Начать' : 'Продолжить'}</span>
             </button>
           </section>
 
-          {/* Compact Mobile Progress Bar */}
-          <div className="lg:hidden bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-2xl p-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-sm tabular-nums">
-              <div className="flex items-center gap-1 font-bold text-[#EEF7F7]">
-                <Flame className="w-4 h-4 text-[#BDD9DC] fill-[#BDD9DC]" />
-                <span>{account.streakDays} дн.</span>
+          {/* Compact Mobile Stats + Save/Load Bar */}
+          <div className="lg:hidden bg-[#1B2529] border border-[#789FA7]/35 rounded-2xl p-4 space-y-3 glass-panel">
+            <div className="flex items-center justify-between gap-3 text-sm tabular-nums">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1 font-bold text-[#EEF7F7]">
+                  <Flame className="w-4 h-4 text-[#BDD9DC] fill-[#BDD9DC]" />
+                  <span>{account.streakDays} дн.</span>
+                </div>
+                <span className="text-[#5B8088]">·</span>
+                <div className="flex items-center gap-1 font-bold text-[#DCEEEF]">
+                  <Sparkles className="w-4 h-4 text-[#9AC0C6]" />
+                  <span>{account.xp} XP</span>
+                </div>
               </div>
-              <span className="text-[#5B8088]">·</span>
-              <div className="flex items-center gap-1 font-bold text-[#DCEEEF]">
-                <Sparkles className="w-4 h-4 text-[#9AC0C6]" />
-                <span>{account.xp} XP</span>
-              </div>
-              <span className="text-[#5B8088]">·</span>
               <div className="text-[#9AC0C6] text-xs font-semibold">Цель {dailyPct}%</div>
             </div>
-            <button
-              type="button"
-              onClick={onExportSave}
-              className="text-xs font-bold text-[#DCEEEF] hover:text-white flex items-center gap-1 whitespace-nowrap cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Сохранить</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#789FA7]/20">
+              <button
+                type="button"
+                onClick={onExportSave}
+                className="min-h-[38px] flex items-center justify-center gap-1.5 bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold rounded-xl px-3 py-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Сохранить в файл</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="min-h-[38px] flex items-center justify-center gap-1.5 bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/30 text-[#EEF7F7] text-xs font-semibold rounded-xl px-3 py-1.5 cursor-pointer"
+              >
+                <FileUp className="w-3.5 h-3.5 text-[#BDD9DC]" />
+                <span>Загрузить</span>
+              </button>
+            </div>
           </div>
 
-          {/* ACT 1 HEADER: PYTHON BASICS FIRST */}
-          <div className="relative overflow-hidden bg-gradient-to-r from-[#1E3339] via-[#32515A] to-[#4A717B] border border-[#9AC0C6]/40 text-white rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl shadow-black/25">
+          {/* ACT 1: PYTHON BASICS */}
+          <div className="relative overflow-hidden bg-gradient-to-r from-[#1E3339] via-[#32515A] to-[#4A717B] border border-[#9AC0C6]/40 text-white rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel">
             <BannerVectorArt variant="waves" className="absolute -right-8 -bottom-4 w-64 opacity-70" />
             <div className="relative z-10 flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#12191C]/45 border border-[#BDD9DC]/30 flex items-center justify-center shrink-0">
                 <BookOpen className="w-6 h-6 text-[#DCEEEF]" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#BDD9DC]">
-                  Часть 1 · Модули 1–4
-                </div>
-                <h2 className="font-display text-xl font-bold">
-                  Изучаем язык Python с нуля
-                </h2>
+                <div className="text-xs font-semibold text-[#BDD9DC]">Часть 1 · Модули 1–4</div>
+                <h2 className="font-display text-xl font-bold">Основы Python</h2>
                 <p className="text-xs sm:text-sm text-[#DCEEEF] mt-0.5">
-                  Живые диалоги с Пайтиком и разные форматы практики — осваиваем базу без перегруза.
+                  Переменные, условия, циклы, строки, списки и функции.
                 </p>
               </div>
             </div>
             <div className="relative z-10 font-mono text-sm font-bold text-[#EEF7F7] whitespace-nowrap tabular-nums">
-              {pythonDone} / {pythonLessons.length} ур.
+              {pythonDone} / {pythonLessons.length}
             </div>
           </div>
 
           <div className="space-y-8">{pythonModules.map(renderModuleCard)}</div>
 
-          {/* ACT 2 HEADER: EGE INFORMATICS FOCUS */}
-          <div className="relative overflow-hidden bg-gradient-to-r from-[#273E44] via-[#3E6069] to-[#5B838C] border border-[#BDD9DC]/45 text-white rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl shadow-black/25">
+          {/* ACT 2: EGE TASKS */}
+          <div className="relative overflow-hidden bg-gradient-to-r from-[#273E44] via-[#3E6069] to-[#5B838C] border border-[#BDD9DC]/45 text-white rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel">
             <BannerVectorArt variant="triangles" className="absolute -right-8 -bottom-4 w-64 opacity-70" />
             <div className="relative z-10 flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#12191C]/45 border border-[#DCEEEF]/35 flex items-center justify-center shrink-0">
                 <GraduationCap className="w-6 h-6 text-[#EEF7F7]" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#DCEEEF]">
-                  Часть 2 · Модули 5–7
-                </div>
-                <h2 className="font-display text-xl font-bold">
-                  Упор на задания ЕГЭ по информатике
-                </h2>
+                <div className="text-xs font-semibold text-[#DCEEEF]">Часть 2 · Модули 5–7</div>
+                <h2 className="font-display text-xl font-bold">Задания ЕГЭ по информатике</h2>
                 <p className="text-xs sm:text-sm text-[#EEF7F7]/90 mt-0.5">
-                  Применяем знания Python к реальным экзаменационным задачам №2, №5, №8, №12, №14, №15, №16, №17, №23, №24 и №25.
+                  Задачи №2, №5, №8, №12, №14, №15, №16, №17, №23, №24 и №25.
                 </p>
               </div>
             </div>
             <div className="relative z-10 font-mono text-sm font-bold text-[#EEF7F7] whitespace-nowrap tabular-nums">
-              {egeDone} / {egeLessons.length} ур.
+              {egeDone} / {egeLessons.length}
             </div>
           </div>
 
           <div className="space-y-8">{egeModules.map(renderModuleCard)}</div>
         </div>
 
-        {/* Desktop Monochrome Sea-Glass Sticky Right Sidebar */}
+        {/* Desktop Right Sidebar */}
         <aside className="hidden lg:flex lg:col-span-4 flex-col gap-5 sticky top-24">
-          {/* Mascot Companion Card */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#1C2A2F] to-[#263A40] border border-[#789FA7]/35 rounded-3xl p-5 shadow-xl shadow-black/25">
-            <BannerVectorArt variant="circles" className="absolute -right-12 -bottom-10 w-44 opacity-35" />
+          {/* Freeform Animated Vector Mascot Companion (no square avatar frame!) */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#1A282D] via-[#213339] to-[#192529] border border-[#8BB0B6]/40 rounded-3xl p-5 glass-panel">
+            <BannerVectorArt variant="circles" className="absolute -right-12 -bottom-10 w-44 opacity-30" />
             <div className="relative z-10">
               <Mascot
                 mood={account.dailyXp >= account.dailyGoal ? 'celebrate' : 'idle'}
                 size="md"
                 tone="dark"
+                roam
                 speech={mascotSpeech}
               />
             </div>
           </div>
 
-          {/* Streak & Daily Goal Card */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#1B2529] via-[#213035] to-[#1A2428] border border-[#8BB0B6]/35 rounded-3xl p-6 space-y-5 shadow-xl shadow-black/25">
-            <BannerVectorArt variant="diamonds" className="absolute -right-12 -top-6 w-40 opacity-30" />
-            <div className="relative z-10 flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-[#EEF7F7]">Ритм и опыт</h3>
-              <span className="text-xs font-mono font-semibold text-[#9AC0C6] tabular-nums">
-                {account.accessCode}
-              </span>
+          {/* Interactive Daily Python Lifehack Card (signature original detail) */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#1B2A2F] to-[#263C42] border border-[#9AC0C6]/35 rounded-3xl p-5 space-y-3 glass-panel">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#DCEEEF]">
+                <Lightbulb className="w-4 h-4 text-[#BDD9DC]" />
+                <span>Лайфхак Python</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTrickIdx((i) => (i + 1) % DAILY_PYTHON_TRICKS.length)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#9AC0C6] hover:text-white transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Ещё</span>
+              </button>
             </div>
+            <div className="text-sm font-bold text-white">{dailyTrick.title}</div>
+            <pre className="bg-[#0F1619] border border-[#5B8088]/35 rounded-xl px-3 py-2.5 font-mono text-xs text-[#EEF7F7] overflow-x-auto">
+              <code>{dailyTrick.code}</code>
+            </pre>
+            <p className="text-xs text-[#C4DFE2] leading-relaxed">{dailyTrick.note}</p>
+          </div>
+
+          {/* Streak & Daily Goal */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#1B2529] via-[#213035] to-[#1A2428] border border-[#8BB0B6]/35 rounded-3xl p-6 space-y-5 glass-panel">
+            <BannerVectorArt variant="diamonds" className="absolute -right-12 -top-6 w-40 opacity-30" />
+            <h3 className="relative z-10 font-display text-base font-bold text-[#EEF7F7]">
+              Прогресс и опыт
+            </h3>
 
             <div className="relative z-10 grid grid-cols-2 gap-4 pb-4 border-b border-[#789FA7]/25">
               <div>
@@ -495,17 +540,17 @@ export function LearningPath({
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#BDD9DC] mb-1">
                   <Award className="w-4 h-4 text-[#DCEEEF]" />
-                  <span>Опыт (XP)</span>
+                  <span>Опыт</span>
                 </div>
                 <div className="font-display text-2xl font-bold text-white tabular-nums">
-                  {account.xp}
+                  {account.xp} XP
                 </div>
               </div>
             </div>
 
             <div className="relative z-10">
               <div className="flex items-center justify-between text-xs mb-2">
-                <span className="font-bold text-[#EEF7F7]">Дневная цель</span>
+                <span className="font-bold text-[#EEF7F7]">Цель на день</span>
                 <span className="font-mono font-semibold text-[#BDD9DC] tabular-nums">
                   {account.dailyXp} / {account.dailyGoal} XP
                 </span>
@@ -519,16 +564,16 @@ export function LearningPath({
             </div>
           </div>
 
-          {/* Two-Stage Sea-Glass Progress Card */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#19262B] to-[#243940] border border-[#789FA7]/35 text-white rounded-3xl p-6 space-y-4 shadow-xl shadow-black/25">
+          {/* Two Stages Card */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#19262B] to-[#243940] border border-[#789FA7]/35 text-white rounded-3xl p-6 space-y-4 glass-panel">
             <BannerVectorArt variant="rings" className="absolute -right-10 -bottom-8 w-44 opacity-30" />
             <h3 className="relative z-10 font-display text-base font-bold text-[#EEF7F7]">
-              Два этапа подготовки
+              Этапы курса
             </h3>
 
             <div className="relative z-10">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-[#BDD9DC] font-semibold">1. Теория Python</span>
+                <span className="text-[#BDD9DC] font-semibold">1. Основы Python</span>
                 <span className="font-mono text-[#DCEEEF] tabular-nums">
                   {pythonDone} / {pythonLessons.length}
                 </span>
@@ -545,7 +590,7 @@ export function LearningPath({
 
             <div className="relative z-10">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-[#DCEEEF] font-semibold">2. Практикум ЕГЭ</span>
+                <span className="text-[#DCEEEF] font-semibold">2. Задания ЕГЭ</span>
                 <span className="font-mono text-[#DCEEEF] tabular-nums">
                   {egeDone} / {egeLessons.length}
                 </span>
@@ -561,35 +606,38 @@ export function LearningPath({
             </div>
           </div>
 
-          {/* Local Save Card */}
-          <div className="bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-3xl p-6 space-y-3 shadow-xl shadow-black/25">
-            <h3 className="font-display text-base font-bold text-[#EEF7F7]">Локальное сохранение</h3>
+          {/* Save / Restore Card */}
+          <div className="bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl p-6 space-y-3 glass-panel">
+            <h3 className="font-display text-base font-bold text-[#EEF7F7]">Сохранение</h3>
             <p className="text-xs text-[#9AC0C6] leading-relaxed">
-              Скачайте файл сохранения (.json), чтобы перенести прогресс между компьютером и телефоном.
+              Прогресс сохраняется в браузере автоматически. Можно также скачать или загрузить файл.
             </p>
-            <button
-              type="button"
-              onClick={onExportSave}
-              className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold rounded-xl px-4 py-2.5 transition-colors cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>Скачать сохранение (.json)</span>
-            </button>
-            <div className="flex items-center justify-between pt-2 text-xs">
+            <div className="space-y-2">
               <button
                 type="button"
-                onClick={onRetakePlacement}
-                className="inline-flex items-center gap-1.5 text-[#9AC0C6] hover:text-white font-medium transition-colors cursor-pointer"
+                onClick={onExportSave}
+                className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold rounded-xl px-4 py-2.5 transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Диагностика заново</span>
+                <Download className="w-4 h-4" />
+                <span>Сохранить в файл</span>
               </button>
               <button
                 type="button"
-                onClick={onOpenAccountModal}
-                className="font-bold text-[#DCEEEF] hover:text-white transition-colors cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/30 text-[#EEF7F7] text-xs font-semibold rounded-xl px-4 py-2.5 transition-colors cursor-pointer"
               >
-                Группа
+                <FileUp className="w-4 h-4 text-[#BDD9DC]" />
+                <span>Загрузить из файла</span>
+              </button>
+            </div>
+            <div className="pt-2 border-t border-[#789FA7]/15">
+              <button
+                type="button"
+                onClick={onRetakePlacement}
+                className="inline-flex items-center gap-1.5 text-xs text-[#9AC0C6] hover:text-white font-medium transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Пройти тест уровня заново</span>
               </button>
             </div>
           </div>

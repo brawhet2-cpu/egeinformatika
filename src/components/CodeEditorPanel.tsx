@@ -231,7 +231,7 @@ export function CodeEditorPanel({
             mobileTab === 'result' ? 'bg-[#DCEEEF] text-[#131A1D] shadow-sm' : 'text-[#9AC0C6]'
           }`}
         >
-          Вывод и тесты {testResults ? `(${testResults.filter((r) => r.passed).length}/${testResults.length})` : ''}
+          Результат
         </button>
       </div>
 
@@ -321,7 +321,7 @@ export function CodeEditorPanel({
           {challenge.testCases.some((t) => t.stdin) && (
             <div>
               <label className="block text-xs font-semibold text-[#9AC0C6] mb-1">
-                Входные данные для запуска (stdin)
+                Входные данные
               </label>
               <textarea
                 rows={2}
@@ -356,7 +356,7 @@ export function CodeEditorPanel({
           {/* Automated Test Cases */}
           <div className="flex-1">
             <div className="text-xs font-semibold text-[#9AC0C6] mb-2">
-              Автотесты ({challenge.testCases.length})
+              Проверка решения
             </div>
             <div className="space-y-2">
               {challenge.testCases.map((tc) => {

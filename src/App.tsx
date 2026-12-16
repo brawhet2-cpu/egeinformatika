@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, BookOpen, Code2, Map, User } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Code2, Map, User, X } from 'lucide-react';
 import { AccountModal } from './components/AccountModal';
 import { AchievementsView } from './components/AchievementsView';
 import { AuthGate } from './components/AuthGate';
@@ -10,13 +10,11 @@ import { PlacementTest } from './components/PlacementTest';
 import { TheoryLibrary } from './components/TheoryLibrary';
 import { VectorBackdrop } from './components/VectorShapes';
 import {
-  MAX_STUDENTS,
   applyPlacementResult,
   computeUnlockedBadges,
   createStudentAccount,
-  decodePortableCode,
   downloadJsonFile,
-  exportDatabasePayload,
+  exportAccountPayload,
   loadDatabase,
   mergeImportedSave,
   normalizeCode,
@@ -32,16 +30,31 @@ export default function App() {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [retakingPlacement, setRetakingPlacement] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     saveDatabase(db);
   }, [db]);
 
+  useEffect(() => {
+    if (!statusBanner) return;
+    const id = window.setTimeout(() => setStatusBanner(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [statusBanner]);
+
   const currentAccount: StudentAccount | null =
     db.activeCode && db.accounts[db.activeCode] ? db.accounts[db.activeCode] : null;
 
-  const updateCurrentAccount = (updater: (acc: StudentAccount) => StudentAccount) => {
+  const commitDb = (updater: (prev: LocalDatabase) => LocalDatabase) => {
     setDb((prev) => {
+      const next = updater(prev);
+      saveDatabase(next);
+      return next;
+    });
+  };
+
+  const updateCurrentAccount = (updater: (acc: StudentAccount) => StudentAccount) => {
+    commitDb((prev) => {
       if (!prev.activeCode || !prev.accounts[prev.activeCode]) return prev;
       const updated = updater(prev.accounts[prev.activeCode]);
       return {
@@ -55,37 +68,51 @@ export default function App() {
     });
   };
 
-  const handleLogin = (rawCode: string, name: string): string | null => {
-    const code = normalizeCode(rawCode);
-    if (!code) return 'Введите корректный код доступа.';
-
-    if (db.accounts[code]) {
-      setDb((prev) => ({
-        ...prev,
-        activeCode: code,
-        accounts: {
-          ...prev.accounts,
-          [code]: touchActivity(prev.accounts[code], 0),
-        },
-      }));
-      setRetakingPlacement(false);
-      return null;
+  const handleLogin = (name: string, existingCode?: string): string | null => {
+    const trimmedName = name.trim();
+    if (!existingCode && trimmedName.length < 1) {
+      return 'Введите ваше имя, чтобы начать.';
     }
 
-    if (Object.keys(db.accounts).length >= MAX_STUDENTS) {
-      return `Достигнут лимит группы (${MAX_STUDENTS} учеников). Войдите по существующему коду или освободите место.`;
+    if (existingCode) {
+      const code = normalizeCode(existingCode);
+      if (db.accounts[code]) {
+        commitDb((prev) => ({
+          ...prev,
+          activeCode: code,
+          accounts: {
+            ...prev.accounts,
+            [code]: touchActivity(prev.accounts[code], 0),
+          },
+        }));
+        setRetakingPlacement(false);
+        setActiveLesson(null);
+        setActiveTab('path');
+        return null;
+      }
     }
 
-    const created = createStudentAccount(code, name);
-    setDb((prev) => ({
+    // Generate a clean unique local profile ID
+    const baseCode = normalizeCode(trimmedName).slice(0, 10) || 'USER';
+    let finalCode = baseCode;
+    let suffix = 2;
+    while (db.accounts[finalCode]) {
+      finalCode = `${baseCode.slice(0, 12)}_${suffix}`;
+      suffix++;
+    }
+
+    const created = createStudentAccount(finalCode, trimmedName);
+    commitDb((prev) => ({
       ...prev,
-      activeCode: code,
+      activeCode: finalCode,
       accounts: {
         ...prev.accounts,
-        [code]: created,
+        [finalCode]: created,
       },
     }));
     setRetakingPlacement(false);
+    setActiveLesson(null);
+    setActiveTab('path');
     return null;
   };
 
@@ -93,56 +120,30 @@ export default function App() {
     setAccountModalOpen(false);
     setActiveLesson(null);
     setRetakingPlacement(false);
-    setDb((prev) => ({ ...prev, activeCode: null }));
-  };
-
-  const handleDeleteAccount = (code: string) => {
-    setDb((prev) => {
-      if (code === prev.activeCode) return prev;
-      const nextAccounts = { ...prev.accounts };
-      delete nextAccounts[code];
-      return { ...prev, accounts: nextAccounts };
-    });
+    commitDb((prev) => ({ ...prev, activeCode: null }));
   };
 
   const handleImportJson = (raw: string) => {
     const res = mergeImportedSave(raw, db);
     if (res.ok) {
       setDb(res.db);
+      setActiveLesson(null);
+      setRetakingPlacement(false);
+      setAccountModalOpen(false);
+      setActiveTab('path');
+      setStatusBanner({ ok: true, text: res.message });
       return { ok: true, message: res.message };
     }
+    setStatusBanner({ ok: false, text: res.message });
     return { ok: false, message: res.message };
-  };
-
-  const handleImportToken = (token: string) => {
-    const decoded = decodePortableCode(token);
-    if (!decoded) {
-      return { ok: false, message: 'Неверный формат кода переноса. Ожидается строка PYEGE1:...' };
-    }
-    const exists = Boolean(db.accounts[decoded.accessCode]);
-    if (!exists && Object.keys(db.accounts).length >= MAX_STUDENTS) {
-      return { ok: false, message: `Достигнут лимит ${MAX_STUDENTS} профилей на этом устройстве.` };
-    }
-    setDb((prev) => ({
-      ...prev,
-      activeCode: decoded.accessCode,
-      accounts: {
-        ...prev.accounts,
-        [decoded.accessCode]: decoded,
-      },
-    }));
-    return { ok: true, message: `Профиль ${decoded.name} (${decoded.accessCode}) загружен!` };
   };
 
   const handleExportCurrent = () => {
     if (!currentAccount) return;
-    const payload = exportDatabasePayload(db, currentAccount.accessCode);
-    downloadJsonFile(`pitonege-${currentAccount.accessCode.toLowerCase()}.json`, payload);
-  };
-
-  const handleExportClass = () => {
-    const payload = exportDatabasePayload(db);
-    downloadJsonFile('pitonege-group-save.json', payload);
+    const payload = exportAccountPayload(currentAccount);
+    const safeName = currentAccount.accessCode.toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'progress';
+    downloadJsonFile(`pitonege-${safeName}.json`, payload);
+    setStatusBanner({ ok: true, text: 'Файл сохранения скачан на устройство.' });
   };
 
   const handlePlacementFinish = (
@@ -197,7 +198,6 @@ export default function App() {
         db={db}
         onLogin={handleLogin}
         onImportJson={handleImportJson}
-        onImportCode={handleImportToken}
       />
     );
   }
@@ -226,8 +226,9 @@ export default function App() {
             xpEarned,
             activeLesson.challenge.id
           );
-          setDb((prev) => ({
+          commitDb((prev) => ({
             ...prev,
+            updatedAt: new Date().toISOString(),
             accounts: {
               ...prev.accounts,
               [updated.accessCode]: updated,
@@ -251,10 +252,9 @@ export default function App() {
     <div className="min-h-screen app-canvas relative flex flex-col pb-16 md:pb-0">
       <VectorBackdrop />
 
-      {/* Deep Petrol-Slate Top Bar: Strict 3-Zone Contract */}
-      <header className="sticky top-0 z-30 bg-[#12191C]/92 backdrop-blur-md text-[#EEF7F7] border-b border-[#789FA7]/25 shadow-lg shadow-black/25">
+      {/* Solid Deep Petrol-Slate Top Bar (no expensive backdrop-blur) */}
+      <header className="sticky top-0 z-30 bg-[#12191C]/98 text-[#EEF7F7] border-b border-[#789FA7]/25 shadow-lg shadow-black/25">
         <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('path')}
@@ -263,7 +263,6 @@ export default function App() {
             Питон<span className="text-[#9AC0C6]">ЕГЭ</span>
           </button>
 
-          {/* Zone 2: 4 clean single-line text nav links */}
           <nav className="hidden md:flex items-center gap-7" aria-label="Основная навигация">
             {navItems.map((item) => {
               const active = activeTab === item.id;
@@ -285,7 +284,6 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
@@ -299,6 +297,31 @@ export default function App() {
         </div>
       </header>
 
+      {statusBanner && (
+        <div className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div
+            className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 border text-xs sm:text-sm font-medium ${
+              statusBanner.ok
+                ? 'bg-emerald-950/85 border-emerald-400/45 text-emerald-100'
+                : 'bg-rose-950/85 border-rose-400/45 text-rose-100'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span className="truncate">{statusBanner.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStatusBanner(null)}
+              aria-label="Скрыть уведомление"
+              className="p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="relative z-10 flex-1">
         {activeTab === 'path' && (
           <LearningPath
@@ -306,7 +329,7 @@ export default function App() {
             onStartLesson={(lesson) => setActiveLesson(lesson)}
             onRetakePlacement={() => setRetakingPlacement(true)}
             onExportSave={handleExportCurrent}
-            onOpenAccountModal={() => setAccountModalOpen(true)}
+            onImportSave={handleImportJson}
           />
         )}
 
@@ -325,15 +348,13 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'achievements' && (
-          <AchievementsView account={currentAccount} db={db} />
-        )}
+        {activeTab === 'achievements' && <AchievementsView account={currentAccount} />}
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Мобильная навигация"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#12191C]/95 backdrop-blur-md border-t border-[#789FA7]/25 h-14 px-2 flex items-center justify-around"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#12191C]/98 border-t border-[#789FA7]/25 h-14 px-2 flex items-center justify-around"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -356,19 +377,14 @@ export default function App() {
 
       {accountModalOpen && (
         <AccountModal
-          db={db}
           account={currentAccount}
           onClose={() => setAccountModalOpen(false)}
           onRename={(newName) =>
             updateCurrentAccount((acc) => ({ ...acc, name: newName }))
           }
-          onSwitchAccount={(code, name) => handleLogin(code, name || '')}
-          onDeleteAccount={handleDeleteAccount}
           onLogout={handleLogout}
           onExportCurrent={handleExportCurrent}
-          onExportClass={handleExportClass}
           onImportJson={handleImportJson}
-          onImportToken={handleImportToken}
           onRetakePlacement={() => setRetakingPlacement(true)}
         />
       )}
