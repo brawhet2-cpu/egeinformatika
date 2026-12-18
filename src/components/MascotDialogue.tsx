@@ -229,7 +229,7 @@ export function MascotDialogue({
     footer?: ReactNode,
     fullWidth = false
   ) => (
-    <div className={`flex items-end gap-3 ${fullWidth ? 'w-full' : 'max-w-[96%]'}`}>
+    <div className={`spring-bubble flex items-end gap-3 ${fullWidth ? 'w-full' : 'max-w-[96%]'}`}>
       {showChars && (
         <div className="shrink-0">
           <PaitikChatAvatar mood={faceMood} tiktok={isTikTok} />
@@ -244,7 +244,7 @@ export function MascotDialogue({
   );
 
   const renderStudentRow = (promptText: string) => (
-    <div className="flex items-end justify-end gap-3">
+    <div className="spring-bubble flex items-end justify-end gap-3">
       <div className={`max-w-[82%] px-4 py-2.5 text-xs sm:text-sm font-semibold ${bubbles.studentBubble}`}>
         {promptText}
       </div>
@@ -260,7 +260,7 @@ export function MascotDialogue({
   const wallpaperClass = `chat-wp-${theme.wallpaper}`;
 
   return (
-    <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="spring-enter max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Open Companion Stage (Sticky on Desktop — clean, no redundant mini-message below mascot) */}
       <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
         <div className="relative overflow-hidden bg-gradient-to-b from-[#1B2C32]/90 via-[#152227]/95 to-[#121C20] border border-[#789FA7]/25 rounded-3xl px-4 pt-4 pb-5 glass-panel">
@@ -328,7 +328,7 @@ export function MascotDialogue({
             </button>
 
             {showLifehack && (
-              <div className="bg-[#111A1E] border border-[#9AC0C6]/25 rounded-2xl p-3.5 space-y-2 text-xs text-[#DCEEEF]">
+              <div className="spring-pop bg-[#111A1E] border border-[#9AC0C6]/25 rounded-2xl p-3.5 space-y-2 text-xs text-[#DCEEEF]">
                 <p className="leading-relaxed text-[#C4DFE2]">{tipPack.lifehack}</p>
                 <div className="bg-[#0B1114] border border-[#5B8088]/30 rounded-xl px-3 py-2 font-mono text-[11px] text-[#EEF7F7] overflow-x-auto">
                   {tipPack.quickFormula}
@@ -355,7 +355,7 @@ export function MascotDialogue({
             </button>
 
             {showPitfall && (
-              <div className="bg-[#111A1E] border border-[#789FA7]/25 rounded-2xl p-3.5 text-xs text-[#DCEEEF] leading-relaxed">
+              <div className="spring-pop bg-[#111A1E] border border-[#789FA7]/25 rounded-2xl p-3.5 text-xs text-[#DCEEEF] leading-relaxed">
                 {tipPack.pitfall}
               </div>
             )}
@@ -409,7 +409,7 @@ export function MascotDialogue({
 
         {/* Full Chat Theme Customizer: Wallpapers + Bubble Shapes + Surfaces + TikTok Characters */}
         {showThemePanel && (
-          <div className="px-6 sm:px-8 py-4 bg-[#141E22] border-b border-[#789FA7]/25 space-y-4">
+          <div className="spring-pop px-6 sm:px-8 py-4 bg-[#141E22] border-b border-[#789FA7]/25 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#EEF7F7]">
                 Тема чата · сохраняется для всех уроков
@@ -611,7 +611,7 @@ export function MascotDialogue({
 
                   {showSimpleAnalogy && tipPack && (
                     <div
-                      className={`px-4 py-3 text-xs sm:text-sm leading-relaxed w-full ${bubbles.analogyBubble}`}
+                      className={`spring-pop px-4 py-3 text-xs sm:text-sm leading-relaxed w-full ${bubbles.analogyBubble}`}
                     >
                       <span className="font-bold text-[#BDD9DC] mr-1.5">Простыми словами:</span>
                       {tipPack.simpleAnalogy}
@@ -710,7 +710,7 @@ export function MascotDialogue({
                   </div>
 
                   {snippetOut && !snippetOut.err && (
-                    <div className="flex items-start gap-2.5 text-xs sm:text-sm text-emerald-200 bg-emerald-950/45 border border-emerald-400/35 rounded-xl px-4 py-2.5">
+                    <div className="spring-pop flex items-start gap-2.5 text-xs sm:text-sm text-emerald-200 bg-emerald-950/45 border border-emerald-400/35 rounded-xl px-4 py-2.5">
                       <Sparkles className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                       <span>
                         {hasEditedCode

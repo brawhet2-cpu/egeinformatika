@@ -215,14 +215,14 @@ export function CodeEditorPanel({
         </div>
 
         {showHint && (
-          <div className="mt-3 bg-[#24343A] border border-[#9AC0C6]/35 rounded-xl px-4 py-3 text-xs text-[#EEF7F7] leading-relaxed">
+          <div className="spring-pop mt-3 bg-[#24343A] border border-[#9AC0C6]/35 rounded-xl px-4 py-3 text-xs text-[#EEF7F7] leading-relaxed">
             <span className="font-semibold text-[#BDD9DC]">Подсказка Пайтика: </span>
             {challenge.hint}
           </div>
         )}
 
         {showSolution && (
-          <div className="mt-3 bg-[#0F1619] border border-[#5B8088]/40 rounded-xl p-4 overflow-x-auto">
+          <div className="spring-pop mt-3 bg-[#0F1619] border border-[#5B8088]/40 rounded-xl p-4 overflow-x-auto">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-[#9AC0C6]">Эталонное решение Python</span>
               <button
@@ -374,7 +374,10 @@ export function CodeEditorPanel({
 
           {/* Code Mentor Diagnostic Panel */}
           {diagnostic && !allPassed && (
-            <div className="bg-[#22191C] border border-rose-400/40 rounded-xl p-3.5 space-y-2.5">
+            <div
+              key={`${diagnostic.title}-${diagnostic.line ?? 'x'}`}
+              className="spring-pop bg-[#22191C] border border-rose-400/40 rounded-xl p-3.5 space-y-2.5"
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />

@@ -347,7 +347,7 @@ export default function App() {
                 >
                   {item.label}
                   {active && (
-                    <span className="absolute left-0 right-0 -bottom-[17px] h-[3px] bg-gradient-to-r from-[#5B8088] via-[#BDD9DC] to-[#DCEEEF] rounded-full" />
+                    <span className="spring-pop absolute left-0 right-0 -bottom-[17px] h-[3px] bg-gradient-to-r from-[#5B8088] via-[#BDD9DC] to-[#DCEEEF] rounded-full" />
                   )}
                 </button>
               );
@@ -368,7 +368,7 @@ export default function App() {
       </header>
 
       {statusBanner && (
-        <div className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="spring-pop relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
           <div
             className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 border text-xs sm:text-sm font-medium ${
               statusBanner.ok
@@ -392,7 +392,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="relative z-10 flex-1">
+      <main key={activeTab} className="spring-enter relative z-10 flex-1">
         {activeTab === 'path' && (
           <LearningPath
             account={currentAccount}

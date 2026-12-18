@@ -246,7 +246,7 @@ export function LearningPath({
                     className="relative z-10 flex flex-col items-center max-w-[260px]"
                   >
                     {isCurrent && (
-                      <div className="mb-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] rounded-xl px-3 py-1 shadow-md whitespace-nowrap">
+                      <div className="spring-float-badge mb-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] rounded-xl px-3 py-1 shadow-md whitespace-nowrap">
                         Следующий урок
                       </div>
                     )}
@@ -256,13 +256,13 @@ export function LearningPath({
                       disabled={!unlocked}
                       onClick={() => onStartLesson(lesson)}
                       aria-label={`Урок ${lesson.order}: ${lesson.title}`}
-                      className={`group relative w-[80px] h-[80px] rounded-[28px] flex flex-col items-center justify-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-4 ${accent.ring} ${
+                      className={`group relative w-[80px] h-[80px] rounded-[28px] flex flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-4 ${accent.ring} ${
                         result
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_6px_0_0_#065F46] active:translate-y-1 active:shadow-[0_2px_0_0_#065F46] cursor-pointer'
+                          ? 'bg-emerald-600 hover:bg-emerald-500 hover:-translate-y-1 hover:scale-[1.03] text-white shadow-[0_6px_0_0_#065F46] active:translate-y-1 active:scale-[0.97] active:shadow-[0_2px_0_0_#065F46] cursor-pointer'
                           : isCurrent
-                          ? `${accent.activeBtn} ${accent.activeShadow} active:translate-y-1 cursor-pointer ring-4 ${accent.ring}`
+                          ? `${accent.activeBtn} ${accent.activeShadow} hover:-translate-y-1 hover:scale-[1.04] active:translate-y-1 active:scale-[0.97] cursor-pointer ring-4 ${accent.ring}`
                           : unlocked
-                          ? `bg-[#151F23] border-2 ${accent.nodeOutline} shadow-[0_5px_0_0_rgba(0,0,0,0.4)] active:translate-y-1 cursor-pointer`
+                          ? `bg-[#151F23] border-2 ${accent.nodeOutline} shadow-[0_5px_0_0_rgba(0,0,0,0.4)] hover:-translate-y-1 hover:scale-[1.03] active:translate-y-1 active:scale-[0.97] cursor-pointer`
                           : 'bg-[#12191C] border-2 border-[#2D3E44] text-[#516B73] cursor-not-allowed'
                       }`}
                     >
@@ -439,7 +439,7 @@ export function LearningPath({
             <button
               type="button"
               onClick={() => onStartLesson(nextLesson)}
-              className="relative z-10 min-h-[48px] shrink-0 flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white active:scale-[0.98] text-[#131A1D] font-bold text-sm rounded-2xl px-6 py-3 transition-colors whitespace-nowrap cursor-pointer shadow-lg shadow-black/25"
+              className="spring-lift relative z-10 min-h-[48px] shrink-0 flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-2xl px-6 py-3 whitespace-nowrap cursor-pointer shadow-lg shadow-black/25"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{completedCount === 0 ? 'Начать' : 'Продолжить'}</span>
@@ -559,11 +559,13 @@ export function LearningPath({
                 <span>Ещё</span>
               </button>
             </div>
-            <div className="text-sm font-bold text-white">{dailyTrick.title}</div>
-            <pre className="bg-[#0F1619] border border-[#5B8088]/35 rounded-xl px-3 py-2.5 font-mono text-xs text-[#EEF7F7] overflow-x-auto">
-              <code>{dailyTrick.code}</code>
-            </pre>
-            <p className="text-xs text-[#C4DFE2] leading-relaxed">{dailyTrick.note}</p>
+            <div key={trickIdx} className="spring-pop space-y-2.5">
+              <div className="text-sm font-bold text-white">{dailyTrick.title}</div>
+              <pre className="bg-[#0F1619] border border-[#5B8088]/35 rounded-xl px-3 py-2.5 font-mono text-xs text-[#EEF7F7] overflow-x-auto">
+                <code>{dailyTrick.code}</code>
+              </pre>
+              <p className="text-xs text-[#C4DFE2] leading-relaxed">{dailyTrick.note}</p>
+            </div>
           </div>
 
           {/* Streak & Daily Goal */}
@@ -603,7 +605,7 @@ export function LearningPath({
               </div>
               <div className="h-3 bg-[#12191C] rounded-full overflow-hidden border border-[#789FA7]/25">
                 <div
-                  className="h-full bg-gradient-to-r from-[#5B8088] via-[#9AC0C6] to-[#DCEEEF] rounded-full transition-transform duration-300 origin-left"
+                  className="spring-bar h-full bg-gradient-to-r from-[#5B8088] via-[#9AC0C6] to-[#DCEEEF] rounded-full origin-left"
                   style={{ transform: `scaleX(${Math.max(0.04, dailyPct / 100)})` }}
                 />
               </div>
@@ -626,7 +628,7 @@ export function LearningPath({
               </div>
               <div className="h-2.5 bg-[#12191C] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#5B8088] to-[#BDD9DC] rounded-full transition-transform duration-300 origin-left"
+                  className="spring-bar h-full bg-gradient-to-r from-[#5B8088] to-[#BDD9DC] rounded-full origin-left"
                   style={{
                     transform: `scaleX(${Math.max(pythonDone > 0 ? 0.05 : 0, pythonDone / pythonLessons.length)})`,
                   }}
@@ -643,7 +645,7 @@ export function LearningPath({
               </div>
               <div className="h-2.5 bg-[#12191C] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#789FA7] to-[#EEF7F7] rounded-full transition-transform duration-300 origin-left"
+                  className="spring-bar h-full bg-gradient-to-r from-[#789FA7] to-[#EEF7F7] rounded-full origin-left"
                   style={{
                     transform: `scaleX(${Math.max(egeDone > 0 ? 0.05 : 0, egeDone / egeLessons.length)})`,
                   }}

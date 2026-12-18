@@ -200,7 +200,7 @@ export function LessonPlayer({
       <div className="min-h-screen app-canvas relative flex items-center justify-center px-5 py-10">
         <VectorBackdrop />
         <ConfettiBurst active />
-        <div className="relative z-10 w-full max-w-xl bg-[#1B2529] border border-[#9AC0C6]/40 rounded-3xl overflow-hidden glass-panel text-center">
+        <div className="spring-enter relative z-10 w-full max-w-xl bg-[#1B2529] border border-[#9AC0C6]/40 rounded-3xl overflow-hidden glass-panel text-center">
           <div className="relative overflow-hidden bg-gradient-to-b from-[#1A2D34] via-[#1E363E] to-[#17262C] px-6 pt-7 pb-6 text-white border-b border-[#8BB0B6]/30">
             <div className="relative z-10 flex justify-center mb-2">
               <Mascot mood="celebrate" size="lg" />
@@ -210,7 +210,7 @@ export function LessonPlayer({
               {[1, 2, 3].map((s) => (
                 <Star
                   key={s}
-                  className={`w-8 h-8 ${
+                  className={`w-8 h-8 spring-star-${s} ${
                     s <= stars
                       ? 'text-[#EEF7F7] fill-[#DCEEEF]'
                       : 'text-[#131A1D]/55 fill-[#131A1D]/25'
@@ -327,7 +327,7 @@ export function LessonPlayer({
 
           <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
             {combo >= 2 && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#DCEEEF]">
+              <span key={combo} className="spring-pop inline-flex items-center gap-1 text-xs font-bold text-[#DCEEEF]">
                 <Flame className="w-4 h-4 fill-[#BDD9DC] text-[#DCEEEF]" />
                 <span>x{combo}</span>
               </span>
@@ -351,7 +351,7 @@ export function LessonPlayer({
 
       {/* Slide-Down Quick Cheat-Sheet Reference Panel */}
       {cheatSheetOpen && (
-        <div className="relative z-20 bg-[#172328] border-b border-[#8BB0B6]/40 shadow-xl shadow-black/40">
+        <div className="spring-pop relative z-20 bg-[#172328] border-b border-[#8BB0B6]/40 shadow-xl shadow-black/40">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-bold text-[#DCEEEF]">
@@ -450,7 +450,7 @@ export function LessonPlayer({
           const codeLines = quiz.codeSnippet ? quiz.codeSnippet.split('\n') : [];
 
           return (
-            <div key={`quiz-${quiz.id}`} className="max-w-4xl mx-auto space-y-5">
+            <div key={`quiz-${quiz.id}`} className="spring-enter max-w-4xl mx-auto space-y-5">
               <div className="bg-[#172226] border border-[#789FA7]/30 rounded-3xl overflow-hidden glass-panel">
                 {/* Clean Editorial Question Header */}
                 <div className="relative overflow-hidden px-6 sm:px-8 pt-6 pb-5 border-b border-[#789FA7]/20 bg-[#1B282E]/75">
@@ -512,7 +512,7 @@ export function LessonPlayer({
                           type="button"
                           disabled={quizChecked}
                           onClick={() => setSelectedOption(idx)}
-                          className={`min-h-[60px] text-left px-4 py-3.5 rounded-2xl border text-sm sm:text-[15px] font-medium transition-all flex items-center gap-3.5 cursor-pointer disabled:cursor-default ${cls}`}
+                          className={`spring-lift min-h-[60px] text-left px-4 py-3.5 rounded-2xl border text-sm sm:text-[15px] font-medium flex items-center gap-3.5 cursor-pointer disabled:cursor-default ${cls}`}
                         >
                           <span
                             className={`w-7 h-7 rounded-xl border font-mono text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${badgeCls}`}
@@ -529,8 +529,8 @@ export function LessonPlayer({
                     <div
                       className={`rounded-2xl p-4 sm:p-5 border ${
                         isCorrect
-                          ? 'bg-emerald-950/60 border-emerald-400/45 text-emerald-100'
-                          : 'bg-rose-950/60 border-rose-400/45 text-rose-100'
+                          ? 'spring-pop bg-emerald-950/60 border-emerald-400/45 text-emerald-100'
+                          : 'spring-nudge bg-rose-950/60 border-rose-400/45 text-rose-100'
                       }`}
                     >
                       <div className="flex items-center gap-2 font-semibold text-sm mb-1.5">
@@ -595,7 +595,7 @@ export function LessonPlayer({
         })()}
 
         {currentStep.kind === 'challenge' && (
-          <div key={`challenge-${lesson.challenge.id}`} className="space-y-5">
+          <div key={`challenge-${lesson.challenge.id}`} className="spring-enter space-y-5">
             <div className="relative overflow-hidden bg-gradient-to-r from-[#1D2D32] via-[#2D454C] to-[#3B5962] border border-[#789FA7]/35 text-white rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 glass-panel">
               <BannerVectorArt variant="waves" className="absolute -right-10 -bottom-6 w-48 opacity-45" />
               <div className="relative z-10 flex items-center gap-2 text-xs font-semibold">

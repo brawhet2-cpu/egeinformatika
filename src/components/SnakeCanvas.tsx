@@ -19,6 +19,12 @@ const ART_H = 616;
 
 const BASE_IMG_SRC = '/assets/mascot/paitik-crt-base.png';
 const HEADLESS_IMG_SRC = '/assets/mascot/paitik-crt-headless.png';
+const SNAKE_UPPER_SRC = '/assets/mascot/paitik-snake-upper.png';
+const SNAKE_JAW_SRC = '/assets/mascot/paitik-snake-jaw.png';
+
+// Exact scaled size of the 220x140 head/jaw cutouts mapped into 640x616 logical artwork space
+const HEAD_SPRITE_W = (220 * ART_W) / 440; // 320
+const HEAD_SPRITE_H = (140 * ART_H) / 424; // ~203.4
 
 // Monitor draw rect inside the 360x380 stage (clean levitation gap above rings at every frame)
 const DRAW_W = 282;
@@ -445,247 +451,218 @@ export function SnakeCanvas({
     };
 
     /**
-     * Video 00:07 signature: On lesson completion / celebrate, the sleeping sea-glass snake
-     * on top of the monitor WAKES UP, lifts its head, opens its eye, opens its jaw wide
-     * with tiny fangs and flicks its forked hissing tongue over the top-left corner!
+     * Authentic hand-painted wake-up & hiss animation matching the reference video:
+     * Uses the real artwork's upper head & lower jaw cutouts (paitik-snake-upper.png &
+     * paitik-snake-jaw.png) so line weight, sea-glass cel-shading, and proportions stay
+     * 100% seamless with the rest of the illustration.
      */
     const drawAwakeHissingSnakeHead = (t: number) => {
-      // Smooth wake-up -> open-mouth hiss -> happy proud pause cycle (~3.4s)
-      const cycle = reducedMotion ? 0.45 : (t * 0.55) % 1.0;
-      // Smooth bell curve peaking around cycle=0.45 for wide open playful hiss
-      const hiss =
-        cycle < 0.72 ? Math.pow(Math.sin((cycle / 0.72) * Math.PI), 1.15) : 0;
-      const headLift = reducedMotion ? -10 : -8 - hiss * 14 + Math.sin(t * 3.2) * 2.5;
-      const headTilt = reducedMotion ? 0.14 : 0.08 + hiss * 0.22; // tilts snout upward!
-      const jawOpen = hiss * 0.52; // radians of lower jaw drop
+      const upperSprite = spriteCache[SNAKE_UPPER_SRC];
+      const jawSprite = spriteCache[SNAKE_JAW_SRC];
+      if (!upperSprite?.loaded || !jawSprite?.loaded) return;
 
-      ctx.save();
-      // Neck pivot right where paitik-crt-headless.png ends (206, 98 in 640x616 space)
-      ctx.translate(206, 98 + headLift * 0.35);
-
-      // Smooth bridging neck curve from coiled body up into the lifted awake head
-      ctx.beginPath();
-      ctx.moveTo(12, -24);
-      ctx.quadraticCurveTo(-10, -28 + headLift * 0.5, -24, -14 + headLift * 0.8);
-      ctx.lineTo(-16, 28 + headLift * 0.6);
-      ctx.quadraticCurveTo(-4, 34, 8, 26);
-      ctx.closePath();
-      ctx.fillStyle = '#89B5B7';
-      ctx.fill();
-      ctx.strokeStyle = '#1F343A';
-      ctx.lineWidth = 4.6;
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(10, -24);
-      ctx.quadraticCurveTo(-10, -28 + headLift * 0.5, -24, -14 + headLift * 0.8);
-      ctx.stroke();
-
-      // Move to head center and apply upward wake-up tilt
-      ctx.translate(-34, headLift * 0.75);
-      ctx.rotate(headTilt);
-
-      // === LOWER JAW (drops open smoothly during hiss!) ===
-      ctx.save();
-      ctx.translate(16, 12);
-      ctx.rotate(-jawOpen);
-
-      // Dark inner mouth cavity visible when mouth opens
-      if (hiss > 0.08) {
-        ctx.fillStyle = '#4B2831';
-        ctx.beginPath();
-        ctx.moveTo(-6, -12);
-        ctx.lineTo(-76, -8);
-        ctx.quadraticCurveTo(-60, 26, -10, 18);
-        ctx.closePath();
-        ctx.fill();
+      // Smooth organic ~3.3s cycle: calm rest -> soft lift & open hiss -> gentle close
+      const cycle = reducedMotion ? 0.44 : (t * 0.30) % 1.0;
+      let hiss = 0;
+      if (cycle >= 0.10 && cycle <= 0.80) {
+        const u = (cycle - 0.10) / 0.70;
+        // Smooth bell curve with gentle plateau during hiss
+        hiss = Math.pow(Math.sin(u * Math.PI), 1.1);
       }
 
-      // Lower jaw contour (pale sea-glass underside matching artwork)
-      ctx.beginPath();
-      ctx.moveTo(10, 2);
-      ctx.quadraticCurveTo(-24, 10, -68, 4);
-      ctx.quadraticCurveTo(-76, 12, -62, 22);
-      ctx.quadraticCurveTo(-24, 28, 14, 16);
-      ctx.closePath();
-      ctx.fillStyle = '#D9ECEC';
-      ctx.fill();
-      ctx.strokeStyle = '#1F343A';
-      ctx.lineWidth = 4.4;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
+      // Subtle, restrained motion matching the original video (no exaggerated bobbing)
+      const breath = reducedMotion ? 0 : Math.sin(t * 2.6) * 0.9;
+      const liftY = -hiss * 5.2 + breath * 0.5;
+      const upperRot = hiss * 0.145; // ~8.3 deg gentle upward head tilt
+      const jawRot = -hiss * 0.295;  // ~16.9 deg smooth lower jaw drop
 
-      // Flicking curved forked hissing tongue (just like video 00:07!)
-      if (hiss > 0.22) {
-        const tAmt = clamp((hiss - 0.22) / 0.78, 0, 1);
-        const wiggle = reducedMotion ? 0 : Math.sin(t * 16) * 4.5 * tAmt;
-        const reach = 48 * tAmt;
+      // Key landmarks in 640x616 logical artwork space (aligned pixel-for-pixel with base PNG)
+      const neckX = 216;
+      const neckY = 76;
+      const jawX = 177;
+      const jawY = 113;
+
+      ctx.save();
+
+      // 1) Seamless painted-tone neck bridge tucked behind neck joint when head tilts up
+      if (hiss > 0.02) {
+        ctx.save();
+        ctx.fillStyle = '#89B5B3';
+        ctx.beginPath();
+        ctx.moveTo(226, 46);
+        ctx.quadraticCurveTo(210, 44 + liftY * 0.6, 192, 50 + liftY);
+        ctx.lineTo(192, 112 + liftY);
+        ctx.quadraticCurveTo(212, 110, 224, 108);
+        ctx.closePath();
+        ctx.fill();
+
+        // Matching dark-teal top ink contour
+        ctx.strokeStyle = '#243A40';
+        ctx.lineWidth = 3.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(224, 46);
+        ctx.quadraticCurveTo(210, 45 + liftY * 0.6, 194, 50 + liftY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2) Head pivot group anchored cleanly at the neck joint
+      ctx.translate(neckX, neckY + liftY);
+      ctx.rotate(upperRot);
+      ctx.translate(-neckX, -neckY);
+
+      // 3) Dark plum inner mouth interior tucked neatly between upper lip & hinged jaw
+      if (hiss > 0.03) {
+        // Compute front of rotated lower chin so mouth fill fits snugly with zero overhang
+        const dx = 114 - jawX;
+        const dy = 140 - jawY;
+        const cosJ = Math.cos(jawRot);
+        const sinJ = Math.sin(jawRot);
+        const chinX = jawX + dx * cosJ - dy * sinJ;
+        const chinY = jawY + dx * sinJ + dy * cosJ;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(jawX + 2, jawY - 1);
+        ctx.quadraticCurveTo(142, 134, 107, 131);
+        ctx.quadraticCurveTo(108, (131 + chinY) * 0.5 + 3, chinX, chinY - 2);
+        ctx.quadraticCurveTo((chinX + jawX) * 0.52, (chinY + jawY) * 0.54 + 4, jawX + 2, jawY + 2);
+        ctx.closePath();
+        ctx.fillStyle = '#4B2B36';
+        ctx.fill();
+
+        // Soft warm inner throat highlight matching video color palette
+        ctx.fillStyle = '#6A3D4C';
+        ctx.beginPath();
+        ctx.ellipse(
+          (126 + chinX) * 0.5 + 8,
+          (134 + chinY) * 0.5 + 1,
+          14 * hiss,
+          6 * hiss,
+          -0.25,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4) Real hand-painted lower jaw hinging smoothly down around the mouth corner
+      ctx.save();
+      ctx.translate(jawX, jawY);
+      ctx.rotate(jawRot);
+      ctx.translate(-jawX, -jawY);
+      ctx.drawImage(jawSprite.img, 0, 0, HEAD_SPRITE_W, HEAD_SPRITE_H);
+      ctx.restore();
+
+      // 5) Graceful slender dusty-pink forked tongue gliding smoothly out (matching video row 3)
+      if (hiss > 0.18) {
+        const rawT = clamp((hiss - 0.18) / 0.62, 0, 1);
+        const tAmt = 1 - Math.pow(1 - rawT, 2);
+        const flick = reducedMotion ? 0 : Math.sin(t * 18) * 2.6 * tAmt;
+        const reachX = 36 * tAmt;
+        const reachY = 34 * tAmt;
+
+        const startX = 140;
+        const startY = 138;
+        const cp1X = 118 - reachX * 0.35;
+        const cp1Y = 140 + reachY * 0.25 + flick * 0.4;
+        const cp2X = 104 - reachX * 0.85;
+        const cp2Y = 146 + reachY * 0.65 + flick * 0.75;
+        const tipX = 104 - reachX;
+        const tipY = 146 + reachY + flick;
+
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
         const traceTongue = () => {
           ctx.beginPath();
-          ctx.moveTo(-42, 4);
-          ctx.bezierCurveTo(
-            -42 - reach * 0.55,
-            8 + reach * 0.22 + wiggle,
-            -42 - reach * 0.95,
-            26 + reach * 0.5 + wiggle,
-            -42 - reach * 0.85,
-            46 + reach * 0.35 + wiggle
-          );
+          ctx.moveTo(startX, startY);
+          ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, tipX, tipY);
         };
 
-        const tipX = -42 - reach * 0.85;
-        const tipY = 46 + reach * 0.35 + wiggle;
-
-        ctx.strokeStyle = '#1F343A';
-        ctx.lineWidth = 9.5;
+        // Crisp dark-teal ink outline matching the illustration line weight
+        ctx.strokeStyle = '#243A40';
+        ctx.lineWidth = 6.8;
         traceTongue();
         ctx.stroke();
 
-        ctx.strokeStyle = '#C96C75';
-        ctx.lineWidth = 5.2;
+        // Muted dusty-rose tongue core matching the video
+        ctx.strokeStyle = '#D98092';
+        ctx.lineWidth = 3.5;
         traceTongue();
         ctx.stroke();
 
-        // Forked tips
-        ctx.strokeStyle = '#1F343A';
-        ctx.lineWidth = 6.5;
-        ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX - 8 * tAmt, tipY + 12 * tAmt);
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX + 7 * tAmt, tipY + 11 * tAmt);
-        ctx.stroke();
+        // Delicate forked tips
+        if (tAmt > 0.35) {
+          const fAmt = (tAmt - 0.35) / 0.65;
+          const fx1 = tipX - 6.5 * fAmt;
+          const fy1 = tipY + 9.5 * fAmt;
+          const fx2 = tipX + 4.5 * fAmt;
+          const fy2 = tipY + 9.0 * fAmt;
 
-        ctx.strokeStyle = '#C96C75';
-        ctx.lineWidth = 3.4;
+          ctx.strokeStyle = '#243A40';
+          ctx.lineWidth = 4.6;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(fx1, fy1);
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(fx2, fy2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#D98092';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(fx1, fy1);
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(fx2, fy2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // 6) Tiny delicate painted upper fang tucked neatly under the upper lip (video row 3)
+      if (hiss > 0.24) {
+        const fAlpha = clamp((hiss - 0.24) / 0.35, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = fAlpha;
+        ctx.fillStyle = '#F2FAFA';
+        ctx.strokeStyle = '#243A40';
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX - 8 * tAmt, tipY + 12 * tAmt);
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX + 7 * tAmt, tipY + 11 * tAmt);
+        ctx.moveTo(114, 130);
+        ctx.lineTo(118, 139);
+        ctx.lineTo(123, 131);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
         ctx.restore();
       }
 
-      ctx.restore(); // end lower jaw
+      // 7) Real hand-painted upper head drawn seamlessly on top
+      ctx.drawImage(upperSprite.img, 0, 0, HEAD_SPRITE_W, HEAD_SPRITE_H);
 
-      // === UPPER JAW & SNOUT (matches artwork's sea-glass python styling!) ===
-      ctx.save();
-      ctx.rotate(jawOpen * 0.38);
-
-      // Cute tiny white fangs poking under upper lip during hiss (video 00:07!)
-      if (hiss > 0.2) {
-        ctx.fillStyle = '#F2FAFA';
-        ctx.strokeStyle = '#1F343A';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-58, 4);
-        ctx.lineTo(-54, 18);
-        ctx.lineTo(-47, 5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(-38, 6);
-        ctx.lineTo(-35, 16);
-        ctx.lineTo(-29, 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Main upper snake head shape facing left (matching original artwork orientation!)
-      ctx.beginPath();
-      ctx.moveTo(26, -12);
-      ctx.bezierCurveTo(10, -40, -24, -44, -48, -28);
-      ctx.bezierCurveTo(-68, -16, -80, -2, -74, 10);
-      ctx.bezierCurveTo(-66, 18, -42, 12, -16, 10);
-      ctx.quadraticCurveTo(6, 10, 26, 6);
-      ctx.closePath();
-      ctx.fillStyle = '#89B5B7';
-      ctx.fill();
-
-      // Soft crown sea-glass highlight
-      ctx.strokeStyle = 'rgba(220, 238, 239, 0.55)';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-4, -31);
-      ctx.quadraticCurveTo(-28, -34, -50, -18);
-      ctx.stroke();
-
-      // Crisp dark ink outline matching artist's line weight
-      ctx.strokeStyle = '#1F343A';
-      ctx.lineWidth = 4.6;
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(24, -14);
-      ctx.bezierCurveTo(10, -40, -24, -44, -48, -28);
-      ctx.bezierCurveTo(-68, -16, -80, -2, -74, 10);
-      ctx.bezierCurveTo(-66, 18, -42, 12, -16, 10);
-      ctx.quadraticCurveTo(4, 10, 18, 8);
-      ctx.stroke();
-
-      // Tiny snout nostrils
-      ctx.fillStyle = '#1F343A';
-      ctx.beginPath();
-      ctx.ellipse(-62, -2, 2.6, 1.8, -0.3, 0, Math.PI * 2);
-      ctx.ellipse(-52, -4, 2.2, 1.6, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // AWAKE EXPRESSIVE EYE! (Woken up wide and bright!)
-      ctx.save();
-      ctx.translate(-22, -15);
-      ctx.fillStyle = '#EEF7F7';
-      ctx.strokeStyle = '#1F343A';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 10.5, 9.5, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Expressive vertical-ish cute snake pupil + crisp sparkle
-      ctx.fillStyle = '#131C20';
-      ctx.beginPath();
-      ctx.ellipse(-2, 0.5, 4.4, 7.0, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(-4.2, -2.5, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Expressive playful brow line
-      ctx.strokeStyle = '#1F343A';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-11, -11);
-      ctx.quadraticCurveTo(-1, -15, 10, -8);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.restore(); // end upper jaw
-
-      // Playful glowing sea-glass hiss lines near snout during peak hiss!
-      if (hiss > 0.35 && !reducedMotion) {
-        const ha = clamp((hiss - 0.35) / 0.65, 0, 1);
+      // 8) Subtle cohesive awake eye glint right along the painted eyelid curve (zero cartoonish bulge!)
+      if (hiss > 0.16) {
+        const eyeAmt = clamp((hiss - 0.16) / 0.4, 0, 1);
         ctx.save();
-        ctx.globalAlpha = ha * 0.85;
-        ctx.strokeStyle = '#DCEEEF';
-        ctx.lineWidth = 3.2;
-        ctx.lineCap = 'round';
+        ctx.globalAlpha = eyeAmt * 0.92;
+        // Soft sea-glass highlight + sleek dark almond glint nestled cleanly on the eyelid
+        ctx.fillStyle = '#21363B';
         ctx.beginPath();
-        ctx.moveTo(-92, -14);
-        ctx.lineTo(-108, -22);
-        ctx.moveTo(-95, 2);
-        ctx.lineTo(-114, 2);
-        ctx.moveTo(-88, 18);
-        ctx.lineTo(-104, 26);
-        ctx.stroke();
+        ctx.ellipse(167, 89.5, 6.2, 4.2 * eyeAmt, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny crisp phosphor catchlight inside the sleek dark eye
+        ctx.fillStyle = '#E8FAFA';
+        ctx.beginPath();
+        ctx.arc(165, 88.2, 1.85, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
 
@@ -1060,8 +1037,14 @@ export function SnakeCanvas({
 
       const baseSprite = spriteCache[BASE_IMG_SRC];
       const headlessSprite = spriteCache[HEADLESS_IMG_SRC];
-      const activeSprite =
-        activeMood === 'celebrate' && headlessSprite?.loaded ? headlessSprite : baseSprite;
+      const upperSprite = spriteCache[SNAKE_UPPER_SRC];
+      const jawSprite = spriteCache[SNAKE_JAW_SRC];
+      const useAnimatedSnakeHead =
+        activeMood === 'celebrate' &&
+        headlessSprite?.loaded &&
+        upperSprite?.loaded &&
+        jawSprite?.loaded;
+      const activeSprite = useAnimatedSnakeHead ? headlessSprite : baseSprite;
 
       if (activeSprite?.loaded) {
         ctx.drawImage(activeSprite.img, DRAW_X, DRAW_Y, DRAW_W, DRAW_H);
@@ -1083,6 +1066,8 @@ export function SnakeCanvas({
     };
     getSprite(BASE_IMG_SRC, onSpriteReady);
     getSprite(HEADLESS_IMG_SRC, onSpriteReady);
+    getSprite(SNAKE_UPPER_SRC, onSpriteReady);
+    getSprite(SNAKE_JAW_SRC, onSpriteReady);
 
     const observer = new IntersectionObserver(
       (entries) => {

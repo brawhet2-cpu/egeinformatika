@@ -463,7 +463,7 @@ export function InteractiveStepCard({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="spring-enter max-w-4xl mx-auto space-y-5">
       <div className="bg-[#152024] border border-[#789FA7]/28 rounded-3xl overflow-hidden glass-panel">
         {/* Clean Sculptural Editorial Header */}
         <div className="px-6 sm:px-8 py-5 border-b border-[#789FA7]/20 bg-[#19262B]">
@@ -1204,8 +1204,8 @@ export function InteractiveStepCard({
               <div
                 className={`rounded-2xl p-4 border ${
                   isCorrect
-                    ? 'bg-emerald-950/60 border-emerald-400/45 text-emerald-100'
-                    : 'bg-rose-950/60 border-rose-400/45 text-rose-100'
+                    ? 'spring-pop bg-emerald-950/60 border-emerald-400/45 text-emerald-100'
+                    : 'spring-nudge bg-rose-950/60 border-rose-400/45 text-rose-100'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-1.5">

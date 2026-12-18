@@ -176,7 +176,7 @@ export function ModuleExamPlayer({
           </div>
         </header>
 
-        <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <main className="spring-enter flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
           {/* Summary Banner */}
           <section className="bg-[#1B2529] border border-[#8BB0B6]/40 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 glass-panel">
             <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
@@ -399,7 +399,7 @@ export function ModuleExamPlayer({
 
         {/* Active Question Card */}
         {currentQuestion.kind === 'code' ? (
-          <div className="space-y-4">
+          <div key={currentQuestion.id} className="spring-enter space-y-4">
             <div className="bg-[#1B2529] border border-[#789FA7]/35 rounded-2xl p-5">
               <div className="text-xs font-semibold text-[#9AC0C6] mb-1 tabular-nums">
                 Задание {currentIdx + 1} из {total} · Практика с автопроверкой
@@ -424,7 +424,10 @@ export function ModuleExamPlayer({
             />
           </div>
         ) : (
-          <section className="bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl p-6 sm:p-8 space-y-6 glass-panel">
+          <section
+            key={currentQuestion.id}
+            className="spring-enter bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl p-6 sm:p-8 space-y-6 glass-panel"
+          >
             <div>
               <div className="text-xs font-semibold text-[#9AC0C6] mb-1.5 tabular-nums">
                 Задание {currentIdx + 1} из {total} · {currentQuestion.topicTag}

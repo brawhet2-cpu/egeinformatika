@@ -68,7 +68,7 @@ export function AccountModal({
       aria-modal="true"
       aria-label="Профиль и сохранение"
     >
-      <div className="w-full max-w-lg bg-[#1B2529] border border-[#8BB0B6]/40 text-[#EEF7F7] rounded-3xl overflow-hidden max-h-[90vh] flex flex-col shadow-2xl shadow-black/50">
+      <div className="spring-pop w-full max-w-lg bg-[#1B2529] border border-[#8BB0B6]/40 text-[#EEF7F7] rounded-3xl overflow-hidden max-h-[90vh] flex flex-col shadow-2xl shadow-black/50">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-[#141D20] border-b border-[#789FA7]/25 flex items-center justify-between gap-4">
           <div>

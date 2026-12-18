@@ -685,7 +685,10 @@ export function FipiTrainerView({
           className={`${variantTasks ? 'lg:col-span-12' : 'lg:col-span-8'} space-y-5`}
         >
           {/* Official-Style FIPI Task Statement Card */}
-          <article className="bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-3xl p-5 sm:p-7 space-y-5 shadow-xl shadow-black/25">
+          <article
+            key={activeTask.id}
+            className="spring-enter bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-3xl p-5 sm:p-7 space-y-5 shadow-xl shadow-black/25"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#789FA7]/20">
               <div className="text-xs font-semibold text-[#BDD9DC] tabular-nums">
                 Задание ЕГЭ №{activeTask.egeNumber} · {activeTask.fipiCode} ·{' '}
@@ -796,10 +799,11 @@ export function FipiTrainerView({
 
               {feedback && !variantTasks && (
                 <div
+                  key={`${feedback.ok}-${feedback.text}`}
                   className={`rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2.5 ${
                     feedback.ok
-                      ? 'bg-emerald-950/65 border-emerald-400/45 text-emerald-100'
-                      : 'bg-rose-950/65 border-rose-400/45 text-rose-100'
+                      ? 'spring-pop bg-emerald-950/65 border-emerald-400/45 text-emerald-100'
+                      : 'spring-nudge bg-rose-950/65 border-rose-400/45 text-rose-100'
                   }`}
                 >
                   {feedback.ok ? (
@@ -848,14 +852,14 @@ export function FipiTrainerView({
               )}
 
               {showHint && !variantTasks && (
-                <div className="bg-[#24343A] border border-[#9AC0C6]/35 rounded-xl px-4 py-3 text-xs text-[#EEF7F7] leading-relaxed">
+                <div className="spring-pop bg-[#24343A] border border-[#9AC0C6]/35 rounded-xl px-4 py-3 text-xs text-[#EEF7F7] leading-relaxed">
                   <span className="font-semibold text-[#BDD9DC]">Подсказка: </span>
                   {activeTask.hint}
                 </div>
               )}
 
               {showExplanation && !variantTasks && (
-                <div className="bg-[#141E22] border border-[#789FA7]/30 rounded-2xl p-4 space-y-2 text-xs text-[#DCEEEF] leading-relaxed">
+                <div className="spring-pop bg-[#141E22] border border-[#789FA7]/30 rounded-2xl p-4 space-y-2 text-xs text-[#DCEEEF] leading-relaxed">
                   <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#789FA7]/15">
                     <span className="font-bold text-white">Пошаговый разбор</span>
                     <span className="font-mono font-bold text-emerald-300">
@@ -871,7 +875,7 @@ export function FipiTrainerView({
               )}
 
               {showSolutionCode && activeTask.solutionCode && !variantTasks && (
-                <div className="bg-[#0F1619] border border-[#5B8088]/40 rounded-2xl p-4 space-y-2.5 overflow-x-auto">
+                <div className="spring-pop bg-[#0F1619] border border-[#5B8088]/40 rounded-2xl p-4 space-y-2.5 overflow-x-auto">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#9AC0C6]">
                       Эталонное решение Python
@@ -1020,7 +1024,7 @@ export function FipiTrainerView({
                     </div>
 
                     {scratchDiag && (
-                      <div className="bg-[#22191C] border border-rose-400/40 rounded-xl p-3 space-y-2 text-xs">
+                      <div className="spring-pop bg-[#22191C] border border-rose-400/40 rounded-xl p-3 space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 font-bold text-rose-200">
                             <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
