@@ -6,9 +6,11 @@ import { AuthGate } from './components/AuthGate';
 import { CodeTrainerHub } from './components/CodeTrainerHub';
 import { LearningPath } from './components/LearningPath';
 import { LessonPlayer } from './components/LessonPlayer';
+import { ModuleExamPlayer } from './components/ModuleExamPlayer';
 import { PlacementTest } from './components/PlacementTest';
 import { TheoryLibrary } from './components/TheoryLibrary';
 import { VectorBackdrop } from './components/VectorShapes';
+import { MODULE_EXAMS } from './data/moduleExams';
 import {
   applyPlacementResult,
   computeUnlockedBadges,
@@ -18,16 +20,26 @@ import {
   loadDatabase,
   mergeImportedSave,
   normalizeCode,
+  recordFipiAttempt,
   recordLessonCompletion,
+  recordModuleExamResult,
   saveDatabase,
   touchActivity,
 } from './data/storage';
-import { Lesson, LocalDatabase, NavTab, PlacementLevel, StudentAccount } from './types';
+import {
+  CurriculumModule,
+  Lesson,
+  LocalDatabase,
+  NavTab,
+  PlacementLevel,
+  StudentAccount,
+} from './types';
 
 export default function App() {
   const [db, setDb] = useState<LocalDatabase>(() => loadDatabase());
   const [activeTab, setActiveTab] = useState<NavTab>('path');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [activeExamModule, setActiveExamModule] = useState<CurriculumModule | null>(null);
   const [retakingPlacement, setRetakingPlacement] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{ ok: boolean; text: string } | null>(null);
@@ -119,6 +131,7 @@ export default function App() {
   const handleLogout = () => {
     setAccountModalOpen(false);
     setActiveLesson(null);
+    setActiveExamModule(null);
     setRetakingPlacement(false);
     commitDb((prev) => ({ ...prev, activeCode: null }));
   };
@@ -192,6 +205,31 @@ export default function App() {
     });
   };
 
+  const handleRecordFipiAttempt = (
+    taskId: string,
+    isCorrect: boolean,
+    answerText: string,
+    xpReward: number
+  ) => {
+    if (!currentAccount) return { earnedXp: 0, newlyUnlockedBadges: [] };
+    const { updated, newlyUnlockedBadges, earnedXp } = recordFipiAttempt(
+      currentAccount,
+      taskId,
+      isCorrect,
+      answerText,
+      xpReward
+    );
+    commitDb((prev) => ({
+      ...prev,
+      updatedAt: new Date().toISOString(),
+      accounts: {
+        ...prev.accounts,
+        [updated.accessCode]: updated,
+      },
+    }));
+    return { earnedXp, newlyUnlockedBadges };
+  };
+
   if (!currentAccount) {
     return (
       <AuthGate
@@ -237,6 +275,38 @@ export default function App() {
           return newlyUnlockedBadges;
         }}
         onExit={() => setActiveLesson(null)}
+      />
+    );
+  }
+
+  if (activeExamModule && MODULE_EXAMS[activeExamModule.id]) {
+    const exam = MODULE_EXAMS[activeExamModule.id];
+    return (
+      <ModuleExamPlayer
+        exam={exam}
+        moduleTitle={`${activeExamModule.order}. ${activeExamModule.title}`}
+        savedCode={currentAccount.savedCode}
+        onSaveCode={handleSaveCode}
+        onFinish={(score, total, passed) => {
+          const { updated, newlyUnlockedBadges } = recordModuleExamResult(
+            currentAccount,
+            activeExamModule.id,
+            score,
+            total,
+            passed,
+            exam.xpReward
+          );
+          commitDb((prev) => ({
+            ...prev,
+            updatedAt: new Date().toISOString(),
+            accounts: {
+              ...prev.accounts,
+              [updated.accessCode]: updated,
+            },
+          }));
+          return newlyUnlockedBadges;
+        }}
+        onExit={() => setActiveExamModule(null)}
       />
     );
   }
@@ -327,6 +397,7 @@ export default function App() {
           <LearningPath
             account={currentAccount}
             onStartLesson={(lesson) => setActiveLesson(lesson)}
+            onStartModuleExam={(mod) => setActiveExamModule(mod)}
             onRetakePlacement={() => setRetakingPlacement(true)}
             onExportSave={handleExportCurrent}
             onImportSave={handleImportJson}
@@ -345,6 +416,7 @@ export default function App() {
             account={currentAccount}
             onSaveCode={handleSaveCode}
             onChallengeSolved={handleChallengeSolved}
+            onRecordFipiAttempt={handleRecordFipiAttempt}
           />
         )}
 

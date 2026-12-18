@@ -15,9 +15,11 @@ import {
   GraduationCap,
   Lightbulb,
   RefreshCw,
+  ShieldCheck,
 } from 'lucide-react';
 import { ALL_LESSONS, CURRICULUM_MODULES, LEVEL_LABELS } from '../data/curriculum';
 import { DAILY_PYTHON_TRICKS } from '../data/lessonTips';
+import { MODULE_EXAMS } from '../data/moduleExams';
 import { getNextRecommendedLessonId, isLessonUnlocked } from '../data/storage';
 import { CurriculumModule, Lesson, StudentAccount } from '../types';
 import { Mascot } from './Mascot';
@@ -28,6 +30,7 @@ const RIBBON_TEXTURE = '/assets/aistudio/image_7fed3892.png';
 interface LearningPathProps {
   account: StudentAccount;
   onStartLesson: (lesson: Lesson) => void;
+  onStartModuleExam: (mod: CurriculumModule) => void;
   onRetakePlacement: () => void;
   onExportSave: () => void;
   onImportSave: (raw: string) => { ok: boolean; message: string };
@@ -139,6 +142,7 @@ const NODE_OFFSETS = [0, -54, 52, -46, 54, 0];
 export function LearningPath({
   account,
   onStartLesson,
+  onStartModuleExam,
   onRetakePlacement,
   onExportSave,
   onImportSave,
@@ -162,6 +166,9 @@ export function LearningPath({
   const egeLessons = egeModules.flatMap((m) => m.lessons);
   const pythonDone = pythonLessons.filter((l) => Boolean(account.lessonResults[l.id])).length;
   const egeDone = egeLessons.filter((l) => Boolean(account.lessonResults[l.id])).length;
+  const passedExamsCount = CURRICULUM_MODULES.filter(
+    (m) => account.examResults?.[m.id]?.passed
+  ).length;
 
   const dailyTrick = DAILY_PYTHON_TRICKS[trickIdx];
 
@@ -317,37 +324,76 @@ export function LearningPath({
               );
             })}
 
-            {/* Module Footer Status */}
-            <div className="mt-6 pt-4 border-t border-[#789FA7]/20 w-full flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    modAllDone
-                      ? 'bg-[#DCEEEF] text-[#131A1D] shadow-md'
-                      : 'bg-[#12191C] text-[#5B8088] border border-[#789FA7]/25'
-                  }`}
-                >
-                  <Trophy className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[#EEF7F7]">
-                    {modAllDone ? 'Модуль завершён' : `Модуль ${mod.order}`}
+            {/* Module Control Exam Station */}
+            {(() => {
+              const exam = MODULE_EXAMS[mod.id];
+              const examRes = account.examResults?.[mod.id];
+              const examPassed = Boolean(examRes?.passed);
+              return (
+                <div className="mt-6 pt-5 border-t border-[#789FA7]/20 w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                        examPassed
+                          ? 'bg-emerald-600 text-white shadow-md'
+                          : modAllDone
+                          ? 'bg-[#DCEEEF] text-[#131A1D] shadow-md'
+                          : 'bg-[#12191C] text-[#9AC0C6] border border-[#789FA7]/30'
+                      }`}
+                    >
+                      {examPassed ? (
+                        <ShieldCheck className="w-5 h-5" />
+                      ) : (
+                        <Trophy className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#EEF7F7]">
+                        Контрольный зачёт блока {mod.order}
+                      </div>
+                      <div className="text-xs text-[#9AC0C6] tabular-nums">
+                        {examPassed && examRes ? (
+                          <span className="text-emerald-300 font-semibold">
+                            Зачёт сдан · {examRes.score}/{examRes.total} ({examRes.bestPercent}%)
+                          </span>
+                        ) : examRes ? (
+                          <span>
+                            Лучшая попытка: {examRes.score}/{examRes.total} ({examRes.bestPercent}%) · Нужен порог {exam?.passPercent ?? 80}%
+                          </span>
+                        ) : modAllDone ? (
+                          <span>Все уроки блока пройдены · 5 заданий · +{exam?.xpReward ?? 120} XP</span>
+                        ) : (
+                          <span>5 заданий по блоку · можно сдать досрочно или после уроков</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs text-[#9AC0C6]">
-                    {modAllDone
-                      ? 'Все уроки модуля пройдены'
-                      : `Осталось уроков: ${mod.lessons.length - modCompleted}`}
-                  </div>
+
+                  {exam && (
+                    <button
+                      type="button"
+                      onClick={() => onStartModuleExam(mod)}
+                      className={`min-h-[42px] px-4 py-2 text-xs font-bold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                        examPassed
+                          ? 'bg-[#223339] hover:bg-[#2F464E] border border-emerald-400/35 text-emerald-200'
+                          : modAllDone
+                          ? 'bg-[#DCEEEF] hover:bg-white text-[#131A1D] shadow-md'
+                          : 'bg-[#223339] hover:bg-[#30454C] border border-[#8BB0B6]/40 text-[#EEF7F7]'
+                      }`}
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>
+                        {examPassed
+                          ? 'Пересдать'
+                          : modAllDone
+                          ? 'Сдать зачёт'
+                          : 'Пройти зачёт'}
+                      </span>
+                    </button>
+                  )}
                 </div>
-              </div>
-              <span
-                className={`text-xs font-bold whitespace-nowrap ${
-                  modAllDone ? 'text-emerald-300' : 'text-[#8BB0B6]'
-                }`}
-              >
-                {modAllDone ? 'Готово' : 'В процессе'}
-              </span>
-            </div>
+              );
+            })()}
           </div>
         </div>
       </section>
@@ -603,6 +649,13 @@ export function LearningPath({
                   }}
                 />
               </div>
+            </div>
+
+            <div className="relative z-10 pt-2 border-t border-[#789FA7]/20 flex items-center justify-between text-xs tabular-nums">
+              <span className="text-[#BDD9DC] font-semibold">Контрольные зачёты</span>
+              <span className="font-mono font-bold text-white">
+                {passedExamsCount} / {CURRICULUM_MODULES.length}
+              </span>
             </div>
           </div>
 

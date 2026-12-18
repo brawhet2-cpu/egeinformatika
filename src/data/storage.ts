@@ -1,5 +1,12 @@
 import { ALL_LESSONS, CURRICULUM_MODULES } from './curriculum';
-import { LessonResult, LocalDatabase, PlacementLevel, StudentAccount } from '../types';
+import {
+  FipiAttempt,
+  LessonResult,
+  LocalDatabase,
+  ModuleExamResult,
+  PlacementLevel,
+  StudentAccount,
+} from '../types';
 
 const STORAGE_KEY = 'pitonege_local_db_v1';
 const FALLBACK_KEY = 'pitonege_session_backup_v1';
@@ -41,7 +48,10 @@ export function createStudentAccount(accessCode: string, name: string): StudentA
     streakDays: 1,
     lastActiveDate: today,
     lessonResults: {},
+    examResults: {},
     solvedPracticeIds: [],
+    solvedFipiIds: [],
+    fipiAttempts: {},
     unlockedBadges: [],
     savedCode: {},
     createdAt: new Date().toISOString(),
@@ -125,9 +135,46 @@ function sanitizeAccount(raw: Partial<StudentAccount>, fallbackCode = 'STUDENT')
       ? raw.placementLevel
       : 1;
 
+  const nextExamResults: Record<string, ModuleExamResult> = {};
+  if (raw.examResults && typeof raw.examResults === 'object') {
+    for (const [modId, val] of Object.entries(raw.examResults)) {
+      if (!val || typeof val !== 'object') continue;
+      const item = val as Partial<ModuleExamResult>;
+      nextExamResults[modId] = {
+        moduleId: item.moduleId || modId,
+        passed: Boolean(item.passed),
+        score: typeof item.score === 'number' ? item.score : 0,
+        total: typeof item.total === 'number' && item.total > 0 ? item.total : 5,
+        bestPercent: typeof item.bestPercent === 'number' ? item.bestPercent : 0,
+        attempts: typeof item.attempts === 'number' && item.attempts > 0 ? item.attempts : 1,
+        completedAt: typeof item.completedAt === 'string' ? item.completedAt : new Date().toISOString(),
+      };
+    }
+  }
+
+  const solvedFipiIds = Array.isArray(raw.solvedFipiIds)
+    ? Array.from(new Set(raw.solvedFipiIds.filter((x): x is string => typeof x === 'string')))
+    : [];
+
+  const nextFipiAttempts: Record<string, FipiAttempt> = {};
+  if (raw.fipiAttempts && typeof raw.fipiAttempts === 'object') {
+    for (const [taskId, val] of Object.entries(raw.fipiAttempts)) {
+      if (!val || typeof val !== 'object') continue;
+      const item = val as Partial<FipiAttempt>;
+      nextFipiAttempts[taskId] = {
+        attempts: typeof item.attempts === 'number' && item.attempts > 0 ? item.attempts : 1,
+        solved: Boolean(item.solved) || solvedFipiIds.includes(taskId),
+        solvedAt: typeof item.solvedAt === 'string' ? item.solvedAt : undefined,
+        lastAnswer: typeof item.lastAnswer === 'string' ? item.lastAnswer : undefined,
+      };
+    }
+  }
+
   const hasAnyProgress =
     Object.keys(nextResults).length > 0 ||
+    Object.keys(nextExamResults).length > 0 ||
     solvedPracticeIds.length > 0 ||
+    solvedFipiIds.length > 0 ||
     (typeof raw.xp === 'number' && raw.xp > 0);
 
   const account: StudentAccount = {
@@ -144,7 +191,10 @@ function sanitizeAccount(raw: Partial<StudentAccount>, fallbackCode = 'STUDENT')
     streakDays: typeof raw.streakDays === 'number' && raw.streakDays >= 1 ? raw.streakDays : 1,
     lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : base.lastActiveDate,
     lessonResults: nextResults,
+    examResults: nextExamResults,
     solvedPracticeIds,
+    solvedFipiIds,
+    fipiAttempts: nextFipiAttempts,
     unlockedBadges: Array.isArray(raw.unlockedBadges) ? raw.unlockedBadges : [],
     savedCode: raw.savedCode && typeof raw.savedCode === 'object' ? raw.savedCode : {},
   };
@@ -271,6 +321,11 @@ export function computeUnlockedBadges(account: StudentAccount): string[] {
   if (account.xp >= 500) set.add('b-xp-500');
   if (completedIds.length >= ALL_LESSONS.length) set.add('b-ege-master');
 
+  const passedExamsCount = Object.values(account.examResults || {}).filter((e) => e.passed).length;
+  if (passedExamsCount >= 1) set.add('b-exam-first');
+  if (passedExamsCount >= 3) set.add('b-exam-3');
+  if ((account.solvedFipiIds || []).length >= 5) set.add('b-fipi-5');
+
   return Array.from(set);
 }
 
@@ -365,6 +420,102 @@ export function recordLessonCompletion(
   };
 }
 
+export function recordModuleExamResult(
+  account: StudentAccount,
+  moduleId: string,
+  score: number,
+  total: number,
+  passed: boolean,
+  xpReward: number
+): { updated: StudentAccount; newlyUnlockedBadges: string[] } {
+  const prevBadges = new Set(account.unlockedBadges);
+  const prev = account.examResults?.[moduleId];
+  const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+  const alreadyPassed = Boolean(prev?.passed);
+
+  const examResults: Record<string, ModuleExamResult> = {
+    ...(account.examResults || {}),
+    [moduleId]: {
+      moduleId,
+      passed: alreadyPassed || passed,
+      score: prev ? Math.max(prev.score, score) : score,
+      total,
+      bestPercent: prev ? Math.max(prev.bestPercent, percent) : percent,
+      attempts: (prev?.attempts || 0) + 1,
+      completedAt: new Date().toISOString(),
+    },
+  };
+
+  const earnedXp = passed ? (alreadyPassed ? 25 : xpReward) : Math.max(10, score * 5);
+  const withXp = touchActivity(
+    {
+      ...account,
+      examResults,
+    },
+    earnedXp
+  );
+
+  const unlockedBadges = computeUnlockedBadges(withXp);
+  const newlyUnlockedBadges = unlockedBadges.filter((b) => !prevBadges.has(b));
+
+  return {
+    updated: {
+      ...withXp,
+      unlockedBadges,
+    },
+    newlyUnlockedBadges,
+  };
+}
+
+export function recordFipiAttempt(
+  account: StudentAccount,
+  taskId: string,
+  isCorrect: boolean,
+  answerText: string,
+  xpReward: number
+): { updated: StudentAccount; newlyUnlockedBadges: string[]; earnedXp: number } {
+  const prevBadges = new Set(account.unlockedBadges);
+  const prevSolved = (account.solvedFipiIds || []).includes(taskId);
+  const prevAttempt = account.fipiAttempts?.[taskId];
+
+  const solvedFipiIds =
+    isCorrect && !prevSolved
+      ? [...(account.solvedFipiIds || []), taskId]
+      : account.solvedFipiIds || [];
+
+  const fipiAttempts: Record<string, FipiAttempt> = {
+    ...(account.fipiAttempts || {}),
+    [taskId]: {
+      attempts: (prevAttempt?.attempts || 0) + 1,
+      solved: prevSolved || isCorrect,
+      solvedAt: isCorrect ? prevAttempt?.solvedAt || new Date().toISOString() : prevAttempt?.solvedAt,
+      lastAnswer: answerText,
+    },
+  };
+
+  const earnedXp = isCorrect ? (prevSolved ? 5 : xpReward) : 0;
+  const withXp = touchActivity(
+    {
+      ...account,
+      solvedFipiIds,
+      fipiAttempts,
+    },
+    earnedXp
+  );
+
+  const unlockedBadges = computeUnlockedBadges(withXp);
+  const newlyUnlockedBadges = unlockedBadges.filter((b) => !prevBadges.has(b));
+
+  return {
+    updated: {
+      ...withXp,
+      unlockedBadges,
+    },
+    newlyUnlockedBadges,
+    earnedXp,
+  };
+}
+
 export function isLessonUnlocked(account: StudentAccount, lessonIndex: number): boolean {
   if (lessonIndex === 0) return true;
   const lesson = ALL_LESSONS[lessonIndex];
@@ -404,7 +555,13 @@ export function exportAccountPayload(account: StudentAccount) {
 }
 
 function accountProgressScore(acc: StudentAccount): number {
-  return Object.keys(acc.lessonResults).length * 1000 + acc.solvedPracticeIds.length * 100 + acc.xp;
+  return (
+    Object.keys(acc.lessonResults).length * 1000 +
+    Object.keys(acc.examResults || {}).length * 500 +
+    (acc.solvedFipiIds || []).length * 150 +
+    acc.solvedPracticeIds.length * 100 +
+    acc.xp
+  );
 }
 
 /**

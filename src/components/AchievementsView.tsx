@@ -151,6 +151,7 @@ export function AchievementsView({ account }: AchievementsViewProps) {
             {CURRICULUM_MODULES.map((mod) => {
               const done = mod.lessons.filter((l) => Boolean(account.lessonResults[l.id])).length;
               const pct = Math.round((done / mod.lessons.length) * 100);
+              const examRes = account.examResults?.[mod.id];
               return (
                 <div key={mod.id}>
                   <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
@@ -158,7 +159,10 @@ export function AchievementsView({ account }: AchievementsViewProps) {
                       {mod.order}. {mod.title}
                     </span>
                     <span className="font-mono text-[#9AC0C6] tabular-nums shrink-0">
-                      {done} / {mod.lessons.length}
+                      {done}/{mod.lessons.length}
+                      {examRes?.passed ? (
+                        <span className="text-emerald-300 ml-1.5">· Зачёт {examRes.bestPercent}%</span>
+                      ) : null}
                     </span>
                   </div>
                   <div className="h-2.5 bg-[#12191C] rounded-full overflow-hidden">

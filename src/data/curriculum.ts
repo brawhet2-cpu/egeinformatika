@@ -1708,6 +1708,27 @@ export const BADGES: BadgeDef[] = [
     icon: 'trophy',
     conditionText: 'Пройдите все 21 уроков курса',
   },
+  {
+    id: 'b-exam-first',
+    title: 'Первый зачёт',
+    description: 'Успешно сдан первый контрольный зачёт по блоку.',
+    icon: 'shield',
+    conditionText: 'Сдайте 1 контрольный зачёт по блоку',
+  },
+  {
+    id: 'b-exam-3',
+    title: 'Мастер зачётов',
+    description: 'Сданы контрольные зачёты по трём и более блокам курса.',
+    icon: 'trophy',
+    conditionText: 'Сдайте 3 контрольных зачёта',
+  },
+  {
+    id: 'b-fipi-5',
+    title: 'Боец ФИПИ',
+    description: 'Решено 5 и более экзаменационных заданий из банка ФИПИ.',
+    icon: 'star',
+    conditionText: 'Решите 5 заданий из банка ФИПИ',
+  },
 ];
 
 export const LEVEL_LABELS: Record<1 | 2 | 3, { title: string; summary: string; startModule: string }> = {

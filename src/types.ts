@@ -254,6 +254,124 @@ export interface LessonResult {
   viaPlacement?: boolean;
 }
 
+export interface ModuleExamResult {
+  moduleId: string;
+  passed: boolean;
+  score: number;
+  total: number;
+  bestPercent: number;
+  attempts: number;
+  completedAt: string;
+}
+
+export interface ModuleExamChoiceQuestion {
+  kind: 'choice' | 'code_choice';
+  id: string;
+  topicTag: string;
+  prompt: string;
+  codeSnippet?: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface ModuleExamShortAnswerQuestion {
+  kind: 'short_answer';
+  id: string;
+  topicTag: string;
+  prompt: string;
+  codeSnippet?: string;
+  acceptedAnswers: string[];
+  placeholder?: string;
+  explanation: string;
+}
+
+export interface ModuleExamCodeQuestion {
+  kind: 'code';
+  id: string;
+  topicTag: string;
+  prompt: string;
+  challenge: CodeChallenge;
+  explanation: string;
+}
+
+export type ModuleExamQuestion =
+  | ModuleExamChoiceQuestion
+  | ModuleExamShortAnswerQuestion
+  | ModuleExamCodeQuestion;
+
+export interface ModuleExam {
+  moduleId: string;
+  title: string;
+  subtitle: string;
+  durationMin: number;
+  passPercent: number;
+  xpReward: number;
+  questions: ModuleExamQuestion[];
+}
+
+export type FipiDifficulty = 'Базовый' | 'Повышенный' | 'Высокий';
+
+export type FipiVisual =
+  | {
+      kind: 'truth_table';
+      headers: string[];
+      rows: string[][];
+      caption?: string;
+    }
+  | {
+      kind: 'algorithm';
+      title: string;
+      lines: string[];
+    }
+  | {
+      kind: 'graph';
+      nodes: { id: string; x: number; y: number }[];
+      edges: [string, string][];
+      matrixHeaders: string[];
+      matrixRows: string[][];
+      caption?: string;
+    }
+  | {
+      kind: 'code_table';
+      headers: string[];
+      rows: string[][];
+      caption?: string;
+    }
+  | {
+      kind: 'dataset';
+      label: string;
+      preview: string;
+      note?: string;
+    };
+
+export interface FipiTask {
+  id: string;
+  egeNumber: number;
+  fipiCode: string;
+  title: string;
+  topic: string;
+  difficulty: FipiDifficulty;
+  estimatedMin: number;
+  xpReward: number;
+  statement: string[];
+  visual?: FipiVisual;
+  answerPrompt: string;
+  answerPlaceholder: string;
+  acceptedAnswers: string[];
+  hint: string;
+  explanation: string[];
+  starterCode: string;
+  solutionCode?: string;
+}
+
+export interface FipiAttempt {
+  attempts: number;
+  solved: boolean;
+  solvedAt?: string;
+  lastAnswer?: string;
+}
+
 export interface StudentAccount {
   accessCode: string;
   name: string;
@@ -266,7 +384,10 @@ export interface StudentAccount {
   streakDays: number;
   lastActiveDate: string;
   lessonResults: Record<string, LessonResult>;
+  examResults: Record<string, ModuleExamResult>;
   solvedPracticeIds: string[];
+  solvedFipiIds: string[];
+  fipiAttempts: Record<string, FipiAttempt>;
   unlockedBadges: string[];
   savedCode: Record<string, string>;
   createdAt: string;

@@ -1232,7 +1232,31 @@ function buildModules(): Record<string, PyModule> {
     },
   };
 
-  return { math: mathMod, itertools: itertoolsMod, functools: functoolsMod };
+  const fnmatchMod: PyModule = {
+    __type: 'module',
+    name: 'fnmatch',
+    attrs: {
+      fnmatch: {
+        __type: 'builtin',
+        name: 'fnmatch',
+        fn: ([nameVal, patVal]) => {
+          const text = pyStr(nameVal ?? '');
+          const pat = pyStr(patVal ?? '');
+          let rx = '^';
+          for (let i = 0; i < pat.length; i++) {
+            const ch = pat[i];
+            if (ch === '*') rx += '.*';
+            else if (ch === '?') rx += '.';
+            else rx += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+          }
+          rx += '$';
+          return new RegExp(rx).test(text);
+        },
+      },
+    },
+  };
+
+  return { math: mathMod, itertools: itertoolsMod, functools: functoolsMod, fnmatch: fnmatchMod };
 }
 
 function createBuiltins(ctx: ExecContext): Map<string, PyVal> {
