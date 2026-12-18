@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Eye,
   Lightbulb,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CodeChallenge, TestCaseRunResult } from '../types';
 import { evaluateCodeTests, runPython } from '../engine/pythonRunner';
+import { analyzeStudentCode, CodeDiagnostic } from '../engine/codeDiagnostics';
 
 interface CodeEditorPanelProps {
   challenge: CodeChallenge;
@@ -44,6 +46,7 @@ export function CodeEditorPanel({
   const [runTimeMs, setRunTimeMs] = useState<number | null>(null);
   const [testResults, setTestResults] = useState<TestCaseRunResult[] | null>(null);
   const [allPassed, setAllPassed] = useState(false);
+  const [diagnostic, setDiagnostic] = useState<CodeDiagnostic | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [mobileTab, setMobileTab] = useState<'code' | 'result'>('code');
@@ -57,6 +60,7 @@ export function CodeEditorPanel({
     setRunTimeMs(null);
     setTestResults(null);
     setAllPassed(false);
+    setDiagnostic(null);
     setShowHint(false);
     setShowSolution(false);
     setMobileTab('code');
@@ -116,11 +120,30 @@ export function CodeEditorPanel({
     });
   };
 
+  const focusLine = (lineNum: number) => {
+    setMobileTab('code');
+    const lines = code.split('\n');
+    const clamped = Math.max(1, Math.min(lineNum, lines.length));
+    let offset = 0;
+    for (let i = 0; i < clamped - 1; i++) {
+      offset += lines[i].length + 1;
+    }
+    const lineEnd = offset + (lines[clamped - 1]?.length ?? 0);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.selectionStart = offset;
+      el.selectionEnd = lineEnd;
+    });
+  };
+
   const handleRunOnly = () => {
     const res = runPython(code, customStdin);
     setConsoleOutput(res.stdout);
     setConsoleError(res.error);
     setRunTimeMs(res.durationMs);
+    setDiagnostic(res.error ? analyzeStudentCode(code, challenge, null, res.error) : null);
     setMobileTab('result');
   };
 
@@ -133,10 +156,13 @@ export function CodeEditorPanel({
     const evaluated = evaluateCodeTests(code, challenge.testCases);
     setTestResults(evaluated.results);
     setAllPassed(evaluated.allPassed);
-    setMobileTab('result');
     if (evaluated.allPassed) {
+      setDiagnostic(null);
       onAllTestsPassed?.();
+    } else {
+      setDiagnostic(analyzeStudentCode(code, challenge, evaluated.results, firstRun.error));
     }
+    setMobileTab('result');
   };
 
   const handleReset = () => {
@@ -145,6 +171,7 @@ export function CodeEditorPanel({
     setConsoleOutput(null);
     setConsoleError(null);
     setAllPassed(false);
+    setDiagnostic(null);
   };
 
   const lineCount = Math.max(8, code.split('\n').length);
@@ -260,9 +287,22 @@ export function CodeEditorPanel({
               aria-hidden="true"
               className="py-3.5 px-3 text-right select-none font-mono text-xs text-[#46646C] leading-6 bg-[#0B1114] border-r border-[#5B8088]/20 tabular-nums"
             >
-              {Array.from({ length: lineCount }, (_, i) => (
-                <div key={i}>{i + 1}</div>
-              ))}
+              {Array.from({ length: lineCount }, (_, i) => {
+                const lineNum = i + 1;
+                const isErrLine = !allPassed && diagnostic?.line === lineNum;
+                return (
+                  <div
+                    key={i}
+                    className={
+                      isErrLine
+                        ? 'bg-rose-500/30 text-rose-200 font-bold rounded px-1 -mx-1'
+                        : undefined
+                    }
+                  >
+                    {lineNum}
+                  </div>
+                );
+              })}
             </div>
             <textarea
               ref={textareaRef}
@@ -329,6 +369,50 @@ export function CodeEditorPanel({
                 onChange={(e) => setCustomStdin(e.target.value)}
                 className="w-full font-mono text-xs bg-[#12191C] text-[#EEF7F7] border border-[#5B8088]/40 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-[#9AC0C6]"
               />
+            </div>
+          )}
+
+          {/* Code Mentor Diagnostic Panel */}
+          {diagnostic && !allPassed && (
+            <div className="bg-[#22191C] border border-rose-400/40 rounded-xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                  <span>Разбор вашего кода</span>
+                </div>
+                {diagnostic.line && (
+                  <button
+                    type="button"
+                    onClick={() => focusLine(diagnostic.line!)}
+                    className="text-[11px] font-mono font-semibold text-rose-200 hover:text-white underline underline-offset-2 cursor-pointer tabular-nums shrink-0"
+                  >
+                    Строка {diagnostic.line} →
+                  </button>
+                )}
+              </div>
+
+              <div className="text-xs font-bold text-white leading-snug">{diagnostic.title}</div>
+
+              {diagnostic.lineCode && (
+                <div className="bg-[#120D0F] border border-rose-400/25 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-rose-100 overflow-x-auto whitespace-pre">
+                  {diagnostic.line && (
+                    <span className="text-rose-300/75 select-none mr-2 tabular-nums">
+                      {diagnostic.line}:
+                    </span>
+                  )}
+                  {diagnostic.lineCode}
+                </div>
+              )}
+
+              <p className="text-xs text-[#EEF7F7]/90 leading-relaxed">
+                <span className="font-semibold text-rose-200">Почему: </span>
+                {diagnostic.why}
+              </p>
+
+              <div className="text-xs text-[#DCEEEF] leading-relaxed bg-[#182226] border border-[#789FA7]/25 rounded-lg px-2.5 py-2">
+                <span className="font-semibold text-[#BDD9DC]">Как исправить: </span>
+                {diagnostic.howToFix}
+              </div>
             </div>
           )}
 

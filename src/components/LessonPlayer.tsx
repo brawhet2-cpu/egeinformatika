@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { BADGES } from '../data/curriculum';
 import { LESSON_CONFIGS } from '../data/lessonActivities';
-import { LESSON_TIPS } from '../data/lessonTips';
+import { getLessonBlockTip, LESSON_TIPS } from '../data/lessonTips';
 import { InteractiveActivity, Lesson, MascotMood } from '../types';
 import { CodeEditorPanel } from './CodeEditorPanel';
 import { ConfettiBurst } from './ConfettiBurst';
@@ -97,6 +97,10 @@ export function LessonPlayer({
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
 
   const currentStep = steps[stepPos];
+  const activeTipPack =
+    currentStep.kind === 'theory'
+      ? getLessonBlockTip(lesson.id, currentStep.idx) ?? tipPack
+      : tipPack;
   const playableStepsList = steps.slice(0, -1);
   const playableSteps = playableStepsList.length;
 
@@ -374,16 +378,16 @@ export function LessonPlayer({
                 ))}
               </div>
 
-              {tipPack && (
+              {activeTipPack && (
                 <>
                   <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl p-3.5 space-y-2">
                     <div className="flex items-center gap-1.5 font-bold text-[#BDD9DC]">
                       <Lightbulb className="w-3.5 h-3.5" />
-                      <span>{tipPack.lifehackTitle}</span>
+                      <span>{activeTipPack.lifehackTitle}</span>
                     </div>
-                    <p className="text-[#C4DFE2] leading-relaxed">{tipPack.lifehack}</p>
+                    <p className="text-[#C4DFE2] leading-relaxed">{activeTipPack.lifehack}</p>
                     <pre className="bg-[#0B1114] border border-[#5B8088]/30 rounded-xl px-2.5 py-2 font-mono text-[11px] text-[#EEF7F7] overflow-x-auto">
-                      <code>{tipPack.quickFormula}</code>
+                      <code>{activeTipPack.quickFormula}</code>
                     </pre>
                   </div>
 
@@ -392,7 +396,7 @@ export function LessonPlayer({
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>Частая ошибка</span>
                     </div>
-                    <p className="text-[#DCEEEF] leading-relaxed">{tipPack.pitfall}</p>
+                    <p className="text-[#DCEEEF] leading-relaxed">{activeTipPack.pitfall}</p>
                   </div>
                 </>
               )}
@@ -403,22 +407,26 @@ export function LessonPlayer({
 
       {/* Main Step Area */}
       <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {currentStep.kind === 'theory' && (
-          <MascotDialogue
-            key={`theory-${currentStep.idx}`}
-            lessonTitle={lesson.title}
-            block={lesson.theory[currentStep.idx]}
-            blockIndex={currentStep.idx}
-            totalBlocks={lesson.theory.length}
-            openingHook={cfg?.openingHook}
-            studentPrompts={cfg?.studentPrompts}
-            mascotReactionOnRun={cfg?.mascotReactionOnRun}
-            tipPack={tipPack}
-            canGoPrev={stepPos > 0 && steps[stepPos - 1].kind === 'theory'}
-            onPrev={goPrevTheory}
-            onContinue={() => goNext()}
-          />
-        )}
+        {currentStep.kind === 'theory' && (() => {
+          const blockDialogue = cfg?.blockDialogues?.[currentStep.idx];
+          const blockTip = getLessonBlockTip(lesson.id, currentStep.idx) ?? tipPack;
+          return (
+            <MascotDialogue
+              key={`theory-${lesson.id}-${currentStep.idx}`}
+              lessonTitle={lesson.title}
+              block={lesson.theory[currentStep.idx]}
+              blockIndex={currentStep.idx}
+              totalBlocks={lesson.theory.length}
+              openingHook={cfg?.openingHook}
+              studentPrompts={blockDialogue?.studentPrompts ?? cfg?.studentPrompts}
+              mascotReactionOnRun={blockDialogue?.mascotReactionOnRun ?? cfg?.mascotReactionOnRun}
+              tipPack={blockTip}
+              canGoPrev={stepPos > 0 && steps[stepPos - 1].kind === 'theory'}
+              onPrev={goPrevTheory}
+              onContinue={() => goNext()}
+            />
+          );
+        })()}
 
         {currentStep.kind === 'activity' && (
           <InteractiveStepCard

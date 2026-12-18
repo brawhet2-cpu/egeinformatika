@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -16,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { FIPI_EGE_NUMBERS, FIPI_TASKS } from '../data/fipiTasks';
+import { analyzeScratchpadError } from '../engine/codeDiagnostics';
 import { runPython } from '../engine/pythonRunner';
 import { FipiDifficulty, FipiTask, StudentAccount } from '../types';
 import { FipiVisualBlock } from './FipiVisualBlock';
@@ -153,6 +155,28 @@ export function FipiTrainerView({
   const updateCode = (next: string) => {
     setCode(next);
     onSaveCode(codeKey, next);
+  };
+
+  const scratchDiag = useMemo(
+    () => analyzeScratchpadError(code, runError),
+    [code, runError]
+  );
+
+  const focusScratchLine = (lineNum: number) => {
+    const lines = code.split('\n');
+    const clamped = Math.max(1, Math.min(lineNum, lines.length));
+    let offset = 0;
+    for (let i = 0; i < clamped - 1; i++) {
+      offset += lines[i].length + 1;
+    }
+    const lineEnd = offset + (lines[clamped - 1]?.length ?? 0);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.selectionStart = offset;
+      el.selectionEnd = lineEnd;
+    });
   };
 
   const handleRunScratch = () => {
@@ -911,9 +935,22 @@ export function FipiTrainerView({
                       aria-hidden="true"
                       className="py-3 px-3 text-right select-none font-mono text-xs text-[#46646C] leading-6 bg-[#0B1114] border-r border-[#5B8088]/20 tabular-nums"
                     >
-                      {Array.from({ length: lineCount }, (_, i) => (
-                        <div key={i}>{i + 1}</div>
-                      ))}
+                      {Array.from({ length: lineCount }, (_, i) => {
+                        const lineNum = i + 1;
+                        const isErrLine = scratchDiag?.line === lineNum;
+                        return (
+                          <div
+                            key={i}
+                            className={
+                              isErrLine
+                                ? 'bg-rose-500/30 text-rose-200 font-bold rounded px-1 -mx-1'
+                                : undefined
+                            }
+                          >
+                            {lineNum}
+                          </div>
+                        );
+                      })}
                     </div>
                     <textarea
                       ref={textareaRef}
@@ -981,6 +1018,35 @@ export function FipiTrainerView({
                         </div>
                       )}
                     </div>
+
+                    {scratchDiag && (
+                      <div className="bg-[#22191C] border border-rose-400/40 rounded-xl p-3 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 font-bold text-rose-200">
+                            <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                            <span>Разбор ошибки</span>
+                          </div>
+                          {scratchDiag.line && (
+                            <button
+                              type="button"
+                              onClick={() => focusScratchLine(scratchDiag.line!)}
+                              className="text-[11px] font-mono font-semibold text-rose-200 hover:text-white underline underline-offset-2 cursor-pointer tabular-nums shrink-0"
+                            >
+                              Строка {scratchDiag.line} →
+                            </button>
+                          )}
+                        </div>
+                        <div className="font-bold text-white leading-snug">{scratchDiag.title}</div>
+                        <p className="text-[#EEF7F7]/90 leading-relaxed">
+                          <span className="font-semibold text-rose-200">Почему: </span>
+                          {scratchDiag.why}
+                        </p>
+                        <div className="text-[#DCEEEF] leading-relaxed bg-[#182226] border border-[#789FA7]/25 rounded-lg px-2.5 py-1.5">
+                          <span className="font-semibold text-[#BDD9DC]">Как исправить: </span>
+                          {scratchDiag.howToFix}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {stdout && !runError && stdout.trim().length > 0 && (

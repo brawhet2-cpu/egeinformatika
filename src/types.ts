@@ -171,10 +171,17 @@ export type InteractiveActivity =
   | ClassifyActivity
   | SpotDiffActivity;
 
+export interface BlockDialogueCopy {
+  studentPrompts: [string, string, string];
+  mascotReactionOnRun: string;
+}
+
 export interface LessonDialogueConfig {
   openingHook: string;
   studentPrompts: [string, string, string];
   mascotReactionOnRun: string;
+  /** Per-theory-block overrides indexed by theory blockIndex (0, 1, ...) */
+  blockDialogues?: BlockDialogueCopy[];
   formatLabel: string;
   activities: InteractiveActivity[];
   /** Custom step flow order using 'theory:0', 'theory:1', 'activity:0', 'activity:1', 'quiz:0', 'quiz:1', 'challenge' */
