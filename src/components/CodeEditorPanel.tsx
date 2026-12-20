@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,9 +10,11 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react';
-import { CodeChallenge, TestCaseRunResult } from '../types';
-import { evaluateCodeTests, runPython } from '../engine/pythonRunner';
 import { analyzeStudentCode, CodeDiagnostic } from '../engine/codeDiagnostics';
+import { evaluateCodeTests, runPython } from '../engine/pythonRunner';
+import { CodeChallenge, TestCaseRunResult } from '../types';
+import { EASE_OUT } from './MotionPrimitives';
+import { PythonCodeView } from './PythonCodeView';
 
 interface CodeEditorPanelProps {
   challenge: CodeChallenge;
@@ -179,74 +182,97 @@ export function CodeEditorPanel({
   return (
     <div className="space-y-4">
       {/* Task Statement */}
-      <div className="bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-2xl p-5 shadow-lg shadow-black/25">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <div className="text-xs text-[#BDD9DC] font-semibold tabular-nums">
-            {challenge.egeNumber ? `Задание ЕГЭ №${challenge.egeNumber}` : 'Практика Python'} · {challenge.difficulty} · +{challenge.xpReward} XP
+      <div className="surface-card rounded-2xl p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
+          <div>
+            <h3 className="text-lg font-medium text-[#EDF2F5]">{challenge.title}</h3>
+            <div className="text-xs text-[#97A3B0] font-mono tabular-nums mt-0.5">
+              <span className={challenge.egeNumber ? 'text-[#F0BC68]' : 'text-[#67D5CF]'}>
+                {challenge.egeNumber ? `Задание ЕГЭ №${challenge.egeNumber}` : 'Практика Python'}
+              </span>{' '}
+              · {challenge.difficulty} · +{challenge.xpReward} XP
+            </div>
           </div>
           {allPassed && (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-              <CheckCircle2 className="w-4 h-4" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#4CC38A] shrink-0">
+              <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
               <span>Все тесты пройдены</span>
             </div>
           )}
         </div>
-        <h3 className="font-display text-lg font-bold text-white mb-2">{challenge.title}</h3>
-        <p className="text-sm text-[#C4DFE2] leading-relaxed">{challenge.description}</p>
+        <p className="text-sm text-[#97A3B0] leading-relaxed mt-2">{challenge.description}</p>
 
         {/* Hint & Solution Toggles */}
-        <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-[#789FA7]/20 text-xs">
+        <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-white/[0.08] text-xs">
           <button
             type="button"
             onClick={() => setShowHint((v) => !v)}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#DCEEEF] hover:text-white cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 font-medium text-[#EDF2F5] hover:text-white cursor-pointer"
           >
-            <Lightbulb className="w-3.5 h-3.5" />
+            <Lightbulb className="w-3.5 h-3.5 text-[#67D5CF]" strokeWidth={1.5} />
             <span>{showHint ? 'Скрыть подсказку' : 'Показать подсказку'}</span>
           </button>
           <button
             type="button"
             onClick={() => setShowSolution((v) => !v)}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#9AC0C6] hover:text-white cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 font-medium text-[#97A3B0] hover:text-[#EDF2F5] cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{showSolution ? 'Скрыть эталонный код' : 'Посмотреть решение'}</span>
           </button>
         </div>
 
-        {showHint && (
-          <div className="spring-pop mt-3 bg-[#24343A] border border-[#9AC0C6]/35 rounded-xl px-4 py-3 text-xs text-[#EEF7F7] leading-relaxed">
-            <span className="font-semibold text-[#BDD9DC]">Подсказка Пайтика: </span>
-            {challenge.hint}
-          </div>
-        )}
+        <AnimatePresence>
+          {showHint && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 bg-[#0F151B] border border-white/[0.08] rounded-xl px-4 py-3 text-xs text-[#D8E1E8] leading-relaxed">
+                <span className="font-medium text-[#67D5CF]">Подсказка: </span>
+                {challenge.hint}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {showSolution && (
-          <div className="spring-pop mt-3 bg-[#0F1619] border border-[#5B8088]/40 rounded-xl p-4 overflow-x-auto">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#9AC0C6]">Эталонное решение Python</span>
-              <button
-                type="button"
-                onClick={() => updateCode(challenge.solution)}
-                className="text-xs font-semibold text-[#DCEEEF] hover:text-white cursor-pointer"
-              >
-                Вставить в редактор
-              </button>
-            </div>
-            <pre className="text-xs font-mono text-[#EEF7F7] leading-relaxed">
-              <code>{challenge.solution}</code>
-            </pre>
-          </div>
-        )}
+        <AnimatePresence>
+          {showSolution && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 bg-[#090C10] border border-white/[0.08] rounded-xl overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2 bg-[#10151B] border-b border-white/[0.08]">
+                  <span className="text-xs font-mono text-[#97A3B0]">Эталонное решение Python</span>
+                  <button
+                    type="button"
+                    onClick={() => updateCode(challenge.solution)}
+                    className="text-xs font-medium text-[#67D5CF] hover:text-[#EDF2F5] cursor-pointer"
+                  >
+                    Вставить в редактор
+                  </button>
+                </div>
+                <PythonCodeView code={challenge.solution} showLineNumbers className="text-xs" />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Mobile Tab Switcher */}
-      <div className="flex md:hidden items-center gap-1 p-1 bg-[#151F23] border border-[#789FA7]/25 rounded-xl">
+      <div className="flex md:hidden items-center gap-1 p-1 bg-[#10151B] border border-white/[0.08] rounded-xl">
         <button
           type="button"
           onClick={() => setMobileTab('code')}
-          className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-            mobileTab === 'code' ? 'bg-[#DCEEEF] text-[#131A1D] shadow-sm' : 'text-[#9AC0C6]'
+          className={`flex-1 h-8 text-xs font-medium rounded-lg cursor-pointer ${
+            mobileTab === 'code' ? 'bg-[#EDF2F5] text-[#0E1217]' : 'text-[#97A3B0]'
           }`}
         >
           Редактор кода
@@ -254,8 +280,8 @@ export function CodeEditorPanel({
         <button
           type="button"
           onClick={() => setMobileTab('result')}
-          className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-            mobileTab === 'result' ? 'bg-[#DCEEEF] text-[#131A1D] shadow-sm' : 'text-[#9AC0C6]'
+          className={`flex-1 h-8 text-xs font-medium rounded-lg cursor-pointer ${
+            mobileTab === 'result' ? 'bg-[#EDF2F5] text-[#0E1217]' : 'text-[#97A3B0]'
           }`}
         >
           Результат
@@ -268,16 +294,16 @@ export function CodeEditorPanel({
         <div
           className={`${compact ? 'lg:col-span-7' : 'md:col-span-7'} ${
             mobileTab === 'code' ? 'flex' : 'hidden md:flex'
-          } flex-col bg-[#0F1619] rounded-2xl overflow-hidden border border-[#5B8088]/45 shadow-xl shadow-black/30`}
+          } flex-col bg-[#090C10] rounded-2xl overflow-hidden border border-white/[0.08]`}
         >
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#5B8088]/25 bg-[#151F23] text-xs text-[#9AC0C6]">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.08] bg-[#10151B] text-xs text-[#97A3B0]">
             <span className="font-mono">main.py</span>
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1 text-[#9AC0C6] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#97A3B0] hover:text-[#EDF2F5] cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Сбросить</span>
             </button>
           </div>
@@ -285,7 +311,7 @@ export function CodeEditorPanel({
           <div className="flex flex-1 min-h-[230px] max-h-[380px] overflow-auto">
             <div
               aria-hidden="true"
-              className="py-3.5 px-3 text-right select-none font-mono text-xs text-[#46646C] leading-6 bg-[#0B1114] border-r border-[#5B8088]/20 tabular-nums"
+              className="py-3.5 px-3 text-right select-none font-mono text-xs text-[#525C68] leading-6 bg-[#070A0D] border-r border-white/[0.06] tabular-nums"
             >
               {Array.from({ length: lineCount }, (_, i) => {
                 const lineNum = i + 1;
@@ -295,7 +321,7 @@ export function CodeEditorPanel({
                     key={i}
                     className={
                       isErrLine
-                        ? 'bg-rose-500/30 text-rose-200 font-bold rounded px-1 -mx-1'
+                        ? 'bg-[#F06469]/25 text-[#FADAD9] font-medium rounded px-1 -mx-1'
                         : undefined
                     }
                   >
@@ -313,18 +339,18 @@ export function CodeEditorPanel({
               autoCapitalize="off"
               autoCorrect="off"
               aria-label="Редактор кода Python"
-              className="code-input flex-1 w-full bg-transparent text-[#EEF7F7] p-3.5 text-sm leading-6 resize-none focus:outline-none whitespace-pre overflow-x-auto"
+              className="code-input flex-1 w-full bg-transparent text-[#EDF2F5] p-3.5 text-sm leading-6 resize-none focus:outline-none whitespace-pre overflow-x-auto"
             />
           </div>
 
-          {/* Mobile/Touch Quick Python Keys */}
-          <div className="flex items-center gap-1.5 px-3 py-2 bg-[#131C20] border-t border-[#5B8088]/20 overflow-x-auto">
+          {/* Quick Python Keycaps */}
+          <div className="flex items-center gap-1.5 px-3 py-2 bg-[#10151B] border-t border-white/[0.06] overflow-x-auto">
             {MOBILE_KEYS.map((k) => (
               <button
                 key={k.label}
                 type="button"
                 onClick={() => insertSnippet(k.insert)}
-                className="min-h-[34px] px-2.5 py-1 bg-[#1E2C31] hover:bg-[#2B3E45] border border-[#789FA7]/25 text-[#DCEEEF] font-mono text-xs rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                className="kbd-cap h-7 px-2 hover:bg-[#232D39] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {k.label}
               </button>
@@ -332,21 +358,21 @@ export function CodeEditorPanel({
           </div>
 
           {/* Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-[#151F23] border-t border-[#5B8088]/25">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-[#10151B] border-t border-white/[0.08]">
             <button
               type="button"
               onClick={handleRunOnly}
-              className="min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#DCEEEF] bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/30 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+              className="h-9 flex items-center gap-1.5 px-3.5 text-xs font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg whitespace-nowrap cursor-pointer"
             >
-              <Terminal className="w-3.5 h-3.5 text-[#9AC0C6]" />
+              <Terminal className="w-3.5 h-3.5 text-[#97A3B0]" strokeWidth={1.5} />
               <span>Запустить</span>
             </button>
             <button
               type="button"
               onClick={handleCheckTests}
-              className="min-h-[40px] flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+              className="btn-tactile h-9 flex items-center gap-1.5 px-4 text-xs font-medium text-[#0E1217] bg-[#EDF2F5] hover:bg-white rounded-lg whitespace-nowrap cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.5} />
               <span>Проверить решение</span>
             </button>
           </div>
@@ -356,129 +382,133 @@ export function CodeEditorPanel({
         <div
           className={`${compact ? 'lg:col-span-5' : 'md:col-span-5'} ${
             mobileTab === 'result' ? 'flex' : 'hidden md:flex'
-          } flex-col bg-[#1B2529]/95 border border-[#789FA7]/35 rounded-2xl p-4 space-y-4 shadow-xl shadow-black/25`}
+          } flex-col surface-card rounded-2xl p-4 space-y-4`}
         >
           {challenge.testCases.some((t) => t.stdin) && (
             <div>
-              <label className="block text-xs font-semibold text-[#9AC0C6] mb-1">
+              <label className="block text-xs text-[#97A3B0] mb-1">
                 Входные данные
               </label>
               <textarea
                 rows={2}
                 value={customStdin}
                 onChange={(e) => setCustomStdin(e.target.value)}
-                className="w-full font-mono text-xs bg-[#12191C] text-[#EEF7F7] border border-[#5B8088]/40 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-[#9AC0C6]"
+                className="w-full font-mono text-xs bg-[#090C10] text-[#EDF2F5] border border-white/[0.08] rounded-lg p-2.5 focus:outline-none focus:border-[#67D5CF]"
               />
             </div>
           )}
 
           {/* Code Mentor Diagnostic Panel */}
-          {diagnostic && !allPassed && (
-            <div
-              key={`${diagnostic.title}-${diagnostic.line ?? 'x'}`}
-              className="spring-pop bg-[#22191C] border border-rose-400/40 rounded-xl p-3.5 space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
-                  <span>Разбор вашего кода</span>
-                </div>
-                {diagnostic.line && (
-                  <button
-                    type="button"
-                    onClick={() => focusLine(diagnostic.line!)}
-                    className="text-[11px] font-mono font-semibold text-rose-200 hover:text-white underline underline-offset-2 cursor-pointer tabular-nums shrink-0"
-                  >
-                    Строка {diagnostic.line} →
-                  </button>
-                )}
-              </div>
-
-              <div className="text-xs font-bold text-white leading-snug">{diagnostic.title}</div>
-
-              {diagnostic.lineCode && (
-                <div className="bg-[#120D0F] border border-rose-400/25 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-rose-100 overflow-x-auto whitespace-pre">
+          <AnimatePresence>
+            {diagnostic && !allPassed && (
+              <motion.div
+                key={`${diagnostic.title}-${diagnostic.line ?? 'x'}`}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22, ease: EASE_OUT }}
+                className="bg-[#261418] border border-[#F06469]/35 rounded-xl p-3.5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#FADAD9]">
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#F06469] shrink-0" strokeWidth={1.5} />
+                    <span>Разбор вашего кода</span>
+                  </div>
                   {diagnostic.line && (
-                    <span className="text-rose-300/75 select-none mr-2 tabular-nums">
-                      {diagnostic.line}:
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => focusLine(diagnostic.line!)}
+                      className="text-[11px] font-mono text-[#FADAD9] hover:text-white underline underline-offset-2 cursor-pointer tabular-nums shrink-0"
+                    >
+                      Строка {diagnostic.line} →
+                    </button>
                   )}
-                  {diagnostic.lineCode}
                 </div>
-              )}
 
-              <p className="text-xs text-[#EEF7F7]/90 leading-relaxed">
-                <span className="font-semibold text-rose-200">Почему: </span>
-                {diagnostic.why}
-              </p>
+                <div className="text-xs font-medium text-[#EDF2F5] leading-snug">{diagnostic.title}</div>
 
-              <div className="text-xs text-[#DCEEEF] leading-relaxed bg-[#182226] border border-[#789FA7]/25 rounded-lg px-2.5 py-2">
-                <span className="font-semibold text-[#BDD9DC]">Как исправить: </span>
-                {diagnostic.howToFix}
-              </div>
-            </div>
-          )}
+                {diagnostic.lineCode && (
+                  <div className="bg-[#120B0D] border border-[#F06469]/25 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-[#FADAD9] overflow-x-auto whitespace-pre">
+                    {diagnostic.line && (
+                      <span className="text-[#F06469]/80 select-none mr-2 tabular-nums">
+                        {diagnostic.line}:
+                      </span>
+                    )}
+                    {diagnostic.lineCode}
+                  </div>
+                )}
+
+                <p className="text-xs text-[#EDF2F5]/90 leading-relaxed">
+                  <span className="font-medium text-[#FADAD9]">Почему: </span>
+                  {diagnostic.why}
+                </p>
+
+                <div className="text-xs text-[#D8E1E8] leading-relaxed bg-[#10151B] border border-white/[0.08] rounded-lg px-2.5 py-2">
+                  <span className="font-medium text-[#67D5CF]">Как исправить: </span>
+                  {diagnostic.howToFix}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Console Output */}
           <div>
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-semibold text-[#9AC0C6]">Вывод программы</span>
+              <span className="text-[#97A3B0]">Вывод программы</span>
               {runTimeMs !== null && (
-                <span className="font-mono text-[#789FA7] tabular-nums">{runTimeMs} мс</span>
+                <span className="font-mono text-[#7A8694] tabular-nums">{runTimeMs} мс</span>
               )}
             </div>
-            <div className="bg-[#0F1619] border border-[#5B8088]/35 rounded-xl p-3 font-mono text-xs min-h-[68px] max-h-[140px] overflow-auto">
+            <div className="bg-[#090C10] border border-white/[0.08] rounded-xl p-3 font-mono text-xs min-h-[68px] max-h-[140px] overflow-auto">
               {consoleError ? (
-                <div className="text-rose-300 whitespace-pre-wrap">{consoleError}</div>
+                <div className="text-[#F06469] whitespace-pre-wrap">{consoleError}</div>
               ) : consoleOutput !== null ? (
-                <div className="text-[#EEF7F7] whitespace-pre-wrap">
+                <div className="text-[#EDF2F5] whitespace-pre-wrap">
                   {consoleOutput || '(пустой вывод)'}
                 </div>
               ) : (
-                <div className="text-[#5B8088]">Нажмите «Запустить» или «Проверить решение»</div>
+                <div className="text-[#525C68]">Нажмите «Запустить» или «Проверить решение»</div>
               )}
             </div>
           </div>
 
           {/* Automated Test Cases */}
           <div className="flex-1">
-            <div className="text-xs font-semibold text-[#9AC0C6] mb-2">
-              Проверка решения
-            </div>
+            <div className="text-xs text-[#97A3B0] mb-2">Проверка решения</div>
             <div className="space-y-2">
               {challenge.testCases.map((tc) => {
                 const res = testResults?.find((r) => r.testId === tc.id);
                 return (
                   <div
                     key={tc.id}
-                    className={`rounded-xl border px-3 py-2.5 text-xs ${
+                    className={`rounded-xl border px-3 py-2.5 text-xs transition-colors ${
                       !res
-                        ? 'border-[#789FA7]/25 bg-[#141D20] text-[#C4DFE2]'
+                        ? 'border-white/[0.08] bg-[#10151B] text-[#D8E1E8]'
                         : res.passed
-                        ? 'border-emerald-400/45 bg-emerald-950/60 text-emerald-100'
-                        : 'border-rose-400/45 bg-rose-950/60 text-rose-100'
+                        ? 'border-[#4CC38A]/35 bg-[#12241D] text-[#D8F3E5]'
+                        : 'border-[#F06469]/35 bg-[#261418] text-[#FADAD9]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 font-semibold">
+                    <div className="flex items-center justify-between gap-2 font-medium">
                       <span className="truncate">{tc.label}</span>
                       {res ? (
                         res.passed ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-300 shrink-0">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 text-[#4CC38A] shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             <span>Верно</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-rose-300 shrink-0">
-                            <XCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 text-[#F06469] shrink-0">
+                            <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
                             <span>Ошибка</span>
                           </span>
                         )
                       ) : (
-                        <span className="text-[#5B8088] font-normal shrink-0">Ожидает</span>
+                        <span className="text-[#525C68] font-normal shrink-0">Ожидает</span>
                       )}
                     </div>
                     {res && !res.passed && (
-                      <div className="mt-1.5 font-mono text-[11px] space-y-0.5 text-rose-200">
+                      <div className="mt-1.5 font-mono text-[11px] space-y-0.5 text-[#FADAD9]">
                         <div>Ожидалось: {res.expected}</div>
                         <div>Получено: {res.error ? res.error : res.actual || '(пусто)'}</div>
                       </div>

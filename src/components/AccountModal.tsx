@@ -63,35 +63,35 @@ export function AccountModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0B1114]/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Профиль и сохранение"
     >
-      <div className="spring-pop w-full max-w-lg bg-[#1B2529] border border-[#8BB0B6]/40 text-[#EEF7F7] rounded-3xl overflow-hidden max-h-[90vh] flex flex-col shadow-2xl shadow-black/50">
+      <div className="spring-pop w-full max-w-lg bg-[#17191C] border border-white/[0.10] text-[#ECEEF0] rounded-2xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#141D20] border-b border-[#789FA7]/25 flex items-center justify-between gap-4">
+        <div className="px-6 py-4 bg-[#141619] border-b border-white/[0.08] flex items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="text-base font-medium text-[#ECEEF0]">
               Профиль и сохранение
             </h2>
-            <p className="text-xs text-[#9AC0C6] tabular-nums">
-              Пройдено {lessonsDone} из {ALL_LESSONS.length} уроков · {account.xp} XP
+            <p className="text-xs text-[#9BA1A8] font-mono tabular-nums mt-0.5">
+              Пройдено {lessonsDone} из {ALL_LESSONS.length} · {account.xp} XP
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#9AC0C6] hover:bg-[#233339] hover:text-white cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9BA1A8] hover:bg-[#202328] hover:text-[#ECEEF0] cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* 2 Clean Tabs */}
+        {/* 2 Tabs */}
         <div className="px-6 pt-4">
-          <div className="flex items-center gap-1 p-1 bg-[#12191C] border border-[#789FA7]/25 rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-[#111214] border border-white/[0.08] rounded-xl">
             {(
               [
                 { id: 'profile', label: 'Профиль' },
@@ -105,10 +105,10 @@ export function AccountModal({
                   setTab(t.id);
                   setNotice(null);
                 }}
-                className={`flex-1 min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex-1 h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap cursor-pointer ${
                   tab === t.id
-                    ? 'bg-[#DCEEEF] text-[#131A1D] shadow-sm'
-                    : 'text-[#9AC0C6] hover:text-white'
+                    ? 'bg-[#ECEEF0] text-[#111214]'
+                    : 'text-[#9BA1A8] hover:text-[#ECEEF0]'
                 }`}
               >
                 {t.label}
@@ -121,16 +121,16 @@ export function AccountModal({
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {notice && (
             <div
-              className={`flex items-start gap-2 text-xs rounded-xl px-3.5 py-2.5 border ${
+              className={`flex items-start gap-2 text-xs rounded-lg px-3.5 py-2.5 border ${
                 notice.ok
-                  ? 'bg-emerald-950/70 border-emerald-400/45 text-emerald-200'
-                  : 'bg-rose-950/70 border-rose-400/45 text-rose-200'
+                  ? 'bg-[#13221C] border-[#4CC38A]/35 text-[#D8F3E5]'
+                  : 'bg-[#241417] border-[#E5484D]/35 text-[#FADAD9]'
               }`}
             >
               {notice.ok ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#4CC38A]" strokeWidth={1.5} />
               ) : (
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E5484D]" strokeWidth={1.5} />
               )}
               <span>{notice.text}</span>
             </div>
@@ -139,44 +139,42 @@ export function AccountModal({
           {tab === 'profile' && (
             <div className="space-y-5">
               <form onSubmit={handleSaveName} className="space-y-2">
-                <label className="block text-xs font-semibold text-[#9AC0C6]">
-                  Имя
-                </label>
+                <label className="block text-xs text-[#9BA1A8]">Имя</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
                     maxLength={32}
-                    className="flex-1 px-3.5 py-2.5 bg-[#12191C] border border-[#5B8088]/50 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#9AC0C6]"
+                    className="flex-1 h-10 px-3.5 bg-[#0D0E10] border border-white/[0.12] rounded-lg text-sm text-[#ECEEF0] focus:outline-none focus:border-[#79C2C4]"
                   />
                   <button
                     type="submit"
-                    className="min-h-[42px] px-4 py-2 bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold rounded-xl whitespace-nowrap cursor-pointer"
+                    className="h-10 px-4 bg-[#ECEEF0] hover:bg-white text-[#111214] text-xs font-medium rounded-lg whitespace-nowrap cursor-pointer"
                   >
                     {nameSaved ? 'Сохранено' : 'Сохранить'}
                   </button>
                 </div>
               </form>
 
-              <div className="pt-4 border-t border-[#789FA7]/20 flex flex-col sm:flex-row gap-3">
+              <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     onClose();
                     onRetakePlacement();
                   }}
-                  className="min-h-[42px] flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/35 text-[#EEF7F7] text-xs font-semibold rounded-xl cursor-pointer"
+                  className="h-10 flex-1 flex items-center justify-center gap-2 px-4 bg-[#202328] hover:bg-[#2A2E35] border border-white/[0.08] text-[#ECEEF0] text-xs font-medium rounded-lg cursor-pointer"
                 >
-                  <RotateCcw className="w-4 h-4 text-[#9AC0C6]" />
+                  <RotateCcw className="w-4 h-4 text-[#9BA1A8]" strokeWidth={1.5} />
                   <span>Пройти тест уровня заново</span>
                 </button>
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="min-h-[42px] flex items-center justify-center gap-2 px-4 py-2.5 bg-[#151F23] hover:bg-[#223035] border border-[#789FA7]/30 text-[#DCEEEF] text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap"
+                  className="h-10 flex items-center justify-center gap-2 px-4 bg-[#141619] hover:bg-[#202328] border border-white/[0.08] text-[#9BA1A8] hover:text-[#ECEEF0] text-xs font-medium rounded-lg cursor-pointer whitespace-nowrap"
                 >
-                  <LogOut className="w-4 h-4 text-[#9AC0C6]" />
+                  <LogOut className="w-4 h-4" strokeWidth={1.5} />
                   <span>Сменить профиль</span>
                 </button>
               </div>
@@ -185,21 +183,21 @@ export function AccountModal({
 
           {tab === 'saves' && (
             <div className="space-y-4">
-              <div className="bg-[#141D20] border border-[#789FA7]/25 rounded-2xl p-4 text-xs text-[#C4DFE2] leading-relaxed">
-                Ваш прогресс сохраняется в браузере автоматически после каждого урока и остаётся на месте после обновления страницы.
+              <div className="bg-[#121417] border border-white/[0.08] rounded-xl p-4 text-xs text-[#9BA1A8] leading-relaxed">
+                Прогресс сохраняется в браузере автоматически после каждого урока и остаётся на месте после обновления страницы.
               </div>
 
               <div className="space-y-2.5">
-                <p className="text-xs text-[#9AC0C6] leading-relaxed">
-                  Чтобы перенести прогресс на другое устройство или сделать резервную копию, сохраните его в файл.
+                <p className="text-xs text-[#9BA1A8] leading-relaxed">
+                  Чтобы перенести прогресс на другое устройство или сделать копию, сохраните его в файл.
                 </p>
 
                 <button
                   type="button"
                   onClick={onExportCurrent}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold rounded-xl cursor-pointer"
+                  className="w-full h-10 flex items-center justify-center gap-2 px-4 bg-[#ECEEF0] hover:bg-white text-[#111214] text-xs font-medium rounded-lg cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
                   <span>Сохранить в файл</span>
                 </button>
 
@@ -214,9 +212,9 @@ export function AccountModal({
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 bg-[#233339] hover:bg-[#30454C] border border-[#789FA7]/35 text-[#EEF7F7] text-xs font-semibold rounded-xl cursor-pointer"
+                    className="w-full h-10 flex items-center justify-center gap-2 px-4 bg-[#202328] hover:bg-[#2A2E35] border border-white/[0.08] text-[#ECEEF0] text-xs font-medium rounded-lg cursor-pointer"
                   >
-                    <FileUp className="w-4 h-4 text-[#BDD9DC]" />
+                    <FileUp className="w-4 h-4 text-[#9BA1A8]" strokeWidth={1.5} />
                     <span>Загрузить из файла</span>
                   </button>
                 </div>

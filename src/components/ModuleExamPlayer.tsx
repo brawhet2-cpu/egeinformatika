@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,6 +16,13 @@ import { evaluateCodeTests } from '../engine/pythonRunner';
 import { ModuleExam, ModuleExamQuestion } from '../types';
 import { CodeEditorPanel } from './CodeEditorPanel';
 import { Mascot } from './Mascot';
+import {
+  AnimatedNumber,
+  EASE_OUT,
+  SPRING_SNAPPY,
+  SpotlightCard,
+} from './MotionPrimitives';
+import { PythonCodeView } from './PythonCodeView';
 
 interface ModuleExamPlayerProps {
   exam: ModuleExam;
@@ -162,41 +170,49 @@ export function ModuleExamPlayer({
       pct === 100 ? 'Отлично (5)' : passed ? 'Хорошо (4)' : 'Нужна пересдача';
 
     return (
-      <div className="min-h-screen app-canvas text-[#EEF7F7] flex flex-col">
-        <header className="sticky top-0 z-30 bg-[#12191C]/98 border-b border-[#789FA7]/25">
+      <div className="min-h-screen app-canvas text-[#EDF2F5] flex flex-col">
+        <header className="sticky top-0 z-30 bg-[#0E1217]/92 backdrop-blur-md border-b border-white/[0.08]">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-            <div className="text-sm font-bold text-[#EEF7F7] truncate">{exam.title}</div>
+            <div className="text-sm font-medium text-[#EDF2F5] truncate">{exam.title}</div>
             <button
               type="button"
               onClick={onExit}
-              className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-[#DCEEEF] bg-[#223035] hover:bg-[#30454C] border border-[#789FA7]/30 rounded-xl transition-colors cursor-pointer"
+              className="min-h-[36px] px-3.5 py-1.5 text-xs font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg transition-colors cursor-pointer"
             >
               К дорожке
             </button>
           </div>
         </header>
 
-        <main className="spring-enter flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
-          {/* Summary Banner */}
-          <section className="bg-[#1B2529] border border-[#8BB0B6]/40 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 glass-panel">
+        <motion.main
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, ease: EASE_OUT }}
+          className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8"
+        >
+          {/* Summary Card */}
+          <SpotlightCard
+            as="section"
+            className="crt-stage rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6"
+          >
             <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
               <div className="shrink-0">
                 <Mascot mood={passed ? 'celebrate' : 'encourage'} size="md" tone="dark" />
               </div>
               <div>
+                <h1 className="font-display-hero text-2xl sm:text-3xl text-[#EDF2F5]">
+                  {gradeLabel}
+                </h1>
                 <div
-                  className={`text-xs font-bold mb-1 ${
-                    passed ? 'text-emerald-300' : 'text-rose-300'
+                  className={`text-xs font-mono mt-1 ${
+                    passed ? 'text-[#4CC38A]' : 'text-[#F06469]'
                   }`}
                 >
                   {passed ? 'Контрольный зачёт сдан' : 'Порог зачёта не достигнут'} · {moduleTitle}
                 </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                  {gradeLabel}
-                </h1>
-                <p className="text-sm text-[#C4DFE2] mt-1.5 max-w-md leading-relaxed">
+                <p className="text-sm text-[#97A3B0] mt-2 max-w-md leading-relaxed">
                   {passed
-                    ? 'Отличная работа! Материал блока усвоен уверенно — можно двигаться дальше.'
+                    ? 'Материал блока усвоен уверенно — можно переходить к следующим темам.'
                     : `Для зачёта нужно набрать минимум ${exam.passPercent}% (${Math.ceil(
                         (exam.passPercent / 100) * total
                       )} из ${total}). Разберите ошибки ниже и попробуйте ещё раз.`}
@@ -205,30 +221,32 @@ export function ModuleExamPlayer({
             </div>
 
             <div className="grid grid-cols-3 gap-3 shrink-0 tabular-nums w-full md:w-auto">
-              <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl px-4 py-3 text-center">
-                <div className="font-display text-xl font-bold text-white">
-                  {score}/{total}
+              <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl px-4 py-3 text-center">
+                <div className="font-mono text-xl font-medium text-[#EDF2F5]">
+                  <AnimatedNumber value={score} />/{total}
                 </div>
-                <div className="text-[11px] text-[#9AC0C6]">Верно</div>
+                <div className="text-[11px] text-[#97A3B0] mt-0.5">Верно</div>
               </div>
-              <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl px-4 py-3 text-center">
-                <div className="font-display text-xl font-bold text-[#DCEEEF]">{pct}%</div>
-                <div className="text-[11px] text-[#9AC0C6]">Точность</div>
+              <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl px-4 py-3 text-center">
+                <div className="font-mono text-xl font-medium text-[#67D5CF]">
+                  <AnimatedNumber value={pct} suffix="%" />
+                </div>
+                <div className="text-[11px] text-[#97A3B0] mt-0.5">Точность</div>
               </div>
-              <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl px-4 py-3 text-center">
-                <div className="font-mono text-xl font-bold text-[#BDD9DC]">
+              <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl px-4 py-3 text-center">
+                <div className="font-mono text-xl font-medium text-[#EDF2F5]">
                   {formatTimer(elapsedSec)}
                 </div>
-                <div className="text-[11px] text-[#9AC0C6]">Время</div>
+                <div className="text-[11px] text-[#97A3B0] mt-0.5">Время</div>
               </div>
             </div>
-          </section>
+          </SpotlightCard>
 
           {newBadges.length > 0 && (
-            <div className="bg-[#1E2E34] border border-[#BDD9DC]/40 rounded-2xl px-5 py-4 flex items-center gap-3">
-              <Award className="w-5 h-5 text-[#DCEEEF] shrink-0" />
-              <div className="text-sm text-[#EEF7F7]">
-                <span className="font-bold">Новая награда: </span>
+            <div className="bg-[#15282C] border border-[#67D5CF]/35 rounded-xl px-5 py-4 flex items-center gap-3">
+              <Award className="w-5 h-5 text-[#67D5CF] shrink-0" strokeWidth={1.5} />
+              <div className="text-sm text-[#EDF2F5]">
+                <span className="font-medium">Новая награда: </span>
                 {newBadges
                   .map((id) => BADGES.find((b) => b.id === id)?.title || id)
                   .join(', ')}
@@ -238,63 +256,63 @@ export function ModuleExamPlayer({
 
           {/* Detailed Question Breakdown */}
           <section className="space-y-4">
-            <h2 className="font-display text-lg font-bold text-[#EEF7F7]">
+            <h2 className="text-lg font-medium text-[#EDF2F5]">
               Разбор всех заданий зачёта
             </h2>
             <div className="space-y-3">
               {graded.map((item, idx) => (
                 <div
                   key={item.question.id}
-                  className={`rounded-2xl border p-5 space-y-3 ${
+                  className={`rounded-xl border p-5 space-y-3 ${
                     item.correct
-                      ? 'bg-[#172528] border-emerald-400/35'
-                      : 'bg-[#221A1D] border-rose-400/40'
+                      ? 'bg-[#12241D] border-[#4CC38A]/35'
+                      : 'bg-[#261418] border-[#F06469]/35'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-semibold text-[#9AC0C6] tabular-nums">
+                    <div className="text-xs font-mono text-[#97A3B0] tabular-nums">
                       Задание {idx + 1} · {item.question.topicTag}
                     </div>
                     <div
-                      className={`inline-flex items-center gap-1.5 text-xs font-bold ${
-                        item.correct ? 'text-emerald-300' : 'text-rose-300'
+                      className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                        item.correct ? 'text-[#4CC38A]' : 'text-[#F06469]'
                       }`}
                     >
                       {item.correct ? (
                         <>
-                          <CheckCircle2 className="w-4 h-4" />
+                          <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                           <span>Зачтено</span>
                         </>
                       ) : (
                         <>
-                          <XCircle className="w-4 h-4" />
+                          <XCircle className="w-4 h-4" strokeWidth={1.5} />
                           <span>Ошибка</span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  <p className="text-sm font-semibold text-white leading-relaxed">
+                  <p className="text-sm font-medium text-[#EDF2F5] leading-relaxed">
                     {item.question.prompt}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="bg-[#12191C]/80 border border-[#789FA7]/20 rounded-xl px-3.5 py-2.5">
-                      <div className="text-[#8BB0B6] mb-1">Ваш ответ</div>
-                      <div className="font-mono text-[#EEF7F7] whitespace-pre-wrap break-words">
+                    <div className="bg-[#090C10] border border-white/[0.08] rounded-lg px-3.5 py-2.5">
+                      <div className="text-[#7A8694] mb-1">Ваш ответ</div>
+                      <div className="font-mono text-[#EDF2F5] whitespace-pre-wrap break-words">
                         {item.userAnswerLabel}
                       </div>
                     </div>
-                    <div className="bg-[#12191C]/80 border border-[#789FA7]/20 rounded-xl px-3.5 py-2.5">
-                      <div className="text-[#8BB0B6] mb-1">Правильный ответ</div>
-                      <div className="font-mono text-emerald-200 whitespace-pre-wrap break-words">
+                    <div className="bg-[#090C10] border border-white/[0.08] rounded-lg px-3.5 py-2.5">
+                      <div className="text-[#7A8694] mb-1">Правильный ответ</div>
+                      <div className="font-mono text-[#4CC38A] whitespace-pre-wrap break-words">
                         {item.correctAnswerLabel}
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#C4DFE2] leading-relaxed pt-1">
-                    <span className="font-semibold text-[#EEF7F7]">Пояснение: </span>
+                  <p className="text-xs text-[#D8E1E8] leading-relaxed pt-1">
+                    <span className="font-medium text-[#EDF2F5]">Пояснение: </span>
                     {item.question.explanation}
                   </p>
                 </div>
@@ -306,57 +324,57 @@ export function ModuleExamPlayer({
             <button
               type="button"
               onClick={handleRetry}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#EEF7F7] bg-[#223035] hover:bg-[#30454C] border border-[#789FA7]/35 rounded-2xl transition-colors cursor-pointer"
+              className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
               <span>Пересдать зачёт</span>
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-2xl transition-colors cursor-pointer"
+              className="btn-tactile min-h-[42px] inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-medium text-[#0E1217] bg-[#EDF2F5] hover:bg-white rounded-lg transition-colors cursor-pointer"
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
               <span>Вернуться к дорожке</span>
             </button>
           </div>
-        </main>
+        </motion.main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen app-canvas text-[#EEF7F7] flex flex-col">
+    <div className="min-h-screen app-canvas text-[#EDF2F5] flex flex-col">
       {/* Exam Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#12191C]/98 border-b border-[#789FA7]/25">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 bg-[#0E1217]/92 backdrop-blur-md border-b border-white/[0.08]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 sm:h-15 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onExit}
               aria-label="Выйти из зачёта"
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl bg-[#1C282C] hover:bg-[#28393F] border border-[#789FA7]/25 text-[#BDD9DC] cursor-pointer shrink-0"
+              className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#141A21] hover:bg-[#1B232C] border border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5] transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
             <div className="min-w-0">
-              <div className="font-display text-sm sm:text-base font-bold text-white truncate">
+              <div className="text-sm sm:text-base font-medium text-[#EDF2F5] truncate">
                 {exam.title}
               </div>
-              <div className="text-[11px] text-[#9AC0C6] truncate tabular-nums">
+              <div className="text-[11px] font-mono text-[#97A3B0] truncate tabular-nums">
                 Порог сдачи {exam.passPercent}% · Отвечено {answeredCount} из {total}
               </div>
             </div>
           </div>
 
           <div
-            className={`inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold tabular-nums shrink-0 ${
-              overTime ? 'text-rose-300' : 'text-[#DCEEEF]'
+            className={`inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-medium tabular-nums shrink-0 ${
+              overTime ? 'text-[#F06469]' : 'text-[#EDF2F5]'
             }`}
           >
-            <Clock className="w-4 h-4 text-[#9AC0C6]" />
+            <Clock className="w-4 h-4 text-[#97A3B0]" strokeWidth={1.5} />
             <span>{formatTimer(elapsedSec)}</span>
-            <span className="text-[#5B8088] font-normal hidden sm:inline">
+            <span className="text-[#7A8694] font-normal hidden sm:inline">
               / {exam.durationMin}:00
             </span>
           </div>
@@ -366,7 +384,7 @@ export function ModuleExamPlayer({
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Question Number Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {exam.questions.map((q, idx) => {
               const active = idx === currentIdx;
               const done = isQuestionAnswered(q);
@@ -375,144 +393,157 @@ export function ModuleExamPlayer({
                   key={q.id}
                   type="button"
                   onClick={() => setCurrentIdx(idx)}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer border tabular-nums flex items-center gap-1.5 ${
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border tabular-nums flex items-center gap-1.5 ${
                     active
-                      ? 'bg-[#DCEEEF] text-[#131A1D] border-[#DCEEEF]'
+                      ? 'bg-[#EDF2F5] text-[#0E1217] border-[#EDF2F5]'
                       : done
-                      ? 'bg-[#22353B] text-[#EEF7F7] border-[#8BB0B6]/45 hover:bg-[#2B434A]'
-                      : 'bg-[#162024] text-[#9AC0C6] border-[#789FA7]/25 hover:text-white hover:bg-[#1E2C31]'
+                      ? 'bg-[#15282C] text-[#EDF2F5] border-[#67D5CF]/45 hover:bg-[#1B3338]'
+                      : 'bg-[#10151B] text-[#97A3B0] border-white/[0.08] hover:text-[#EDF2F5] hover:bg-[#181F28]'
                   }`}
                 >
                   <span>№{idx + 1}</span>
                   {done && !active && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    <CheckCircle2
+                      className="w-3.5 h-3.5 text-[#4CC38A] shrink-0"
+                      strokeWidth={1.5}
+                    />
                   )}
                 </button>
               );
             })}
           </div>
 
-          <div className="text-xs text-[#9AC0C6] tabular-nums">
+          <div className="text-xs font-mono text-[#7A8694] tabular-nums">
             {currentQuestion.topicTag}
           </div>
         </div>
 
-        {/* Active Question Card */}
-        {currentQuestion.kind === 'code' ? (
-          <div key={currentQuestion.id} className="spring-enter space-y-4">
-            <div className="bg-[#1B2529] border border-[#789FA7]/35 rounded-2xl p-5">
-              <div className="text-xs font-semibold text-[#9AC0C6] mb-1 tabular-nums">
-                Задание {currentIdx + 1} из {total} · Практика с автопроверкой
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
-                {currentQuestion.prompt}
-              </p>
-            </div>
-            <CodeEditorPanel
-              challenge={currentQuestion.challenge}
-              initialCode={localCodeMap[currentQuestion.challenge.id]}
-              onCodeChange={(code) => {
-                setLocalCodeMap((prev) => ({
-                  ...prev,
-                  [currentQuestion.challenge.id]: code,
-                }));
-                onSaveCode(currentQuestion.challenge.id, code);
-              }}
-              onAllTestsPassed={() =>
-                setCodePassedMap((prev) => ({ ...prev, [currentQuestion.id]: true }))
-              }
-            />
-          </div>
-        ) : (
-          <section
+        {/* Active Question Card with directional transitions */}
+        <AnimatePresence mode="wait">
+          <motion.div
             key={currentQuestion.id}
-            className="spring-enter bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl p-6 sm:p-8 space-y-6 glass-panel"
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -10 }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
           >
-            <div>
-              <div className="text-xs font-semibold text-[#9AC0C6] mb-1.5 tabular-nums">
-                Задание {currentIdx + 1} из {total} · {currentQuestion.topicTag}
-              </div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
-                {currentQuestion.prompt}
-              </h2>
-            </div>
-
-            {currentQuestion.codeSnippet && (
-              <pre className="bg-[#0F1619] border border-[#5B8088]/40 rounded-2xl p-4 font-mono text-xs sm:text-sm text-[#EEF7F7] overflow-x-auto leading-relaxed">
-                <code>{currentQuestion.codeSnippet}</code>
-              </pre>
-            )}
-
-            {(currentQuestion.kind === 'choice' ||
-              currentQuestion.kind === 'code_choice') && (
-              <div className="space-y-2.5">
-                {currentQuestion.options.map((opt, oIdx) => {
-                  const selected = choiceAnswers[currentQuestion.id] === oIdx;
-                  const isMultiLine = opt.includes('\n') || currentQuestion.kind === 'code_choice';
-                  return (
-                    <button
-                      key={oIdx}
-                      type="button"
-                      onClick={() =>
-                        setChoiceAnswers((prev) => ({
-                          ...prev,
-                          [currentQuestion.id]: oIdx,
-                        }))
-                      }
-                      className={`w-full text-left rounded-2xl border px-4 py-3.5 transition-colors cursor-pointer flex items-start gap-3 ${
-                        selected
-                          ? 'bg-[#284047] border-[#BDD9DC] text-white'
-                          : 'bg-[#141D20] border-[#789FA7]/25 text-[#DCEEEF] hover:bg-[#1D2B30] hover:border-[#8BB0B6]/45'
-                      }`}
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 tabular-nums ${
-                          selected
-                            ? 'bg-[#DCEEEF] text-[#131A1D]'
-                            : 'bg-[#1F2E33] text-[#9AC0C6]'
-                        }`}
-                      >
-                        {oIdx + 1}
-                      </span>
-                      {isMultiLine ? (
-                        <pre className="font-mono text-xs sm:text-sm whitespace-pre-wrap leading-relaxed">
-                          <code>{opt}</code>
-                        </pre>
-                      ) : (
-                        <span className="text-sm font-medium leading-relaxed">{opt}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {currentQuestion.kind === 'short_answer' && (
-              <div className="space-y-2 max-w-md">
-                <label
-                  htmlFor={`exam-input-${currentQuestion.id}`}
-                  className="block text-xs font-semibold text-[#9AC0C6]"
-                >
-                  Ваш ответ
-                </label>
-                <input
-                  id={`exam-input-${currentQuestion.id}`}
-                  type="text"
-                  value={textAnswers[currentQuestion.id] || ''}
-                  onChange={(e) =>
-                    setTextAnswers((prev) => ({
+            {currentQuestion.kind === 'code' ? (
+              <div className="space-y-4">
+                <div className="surface-card rounded-2xl p-5">
+                  <p className="text-sm sm:text-base font-medium text-[#EDF2F5] leading-relaxed">
+                    {currentQuestion.prompt}
+                  </p>
+                  <div className="text-xs font-mono text-[#67D5CF] mt-1.5 tabular-nums">
+                    Задание {currentIdx + 1} из {total} · Практика с автопроверкой
+                  </div>
+                </div>
+                <CodeEditorPanel
+                  challenge={currentQuestion.challenge}
+                  initialCode={localCodeMap[currentQuestion.challenge.id]}
+                  onCodeChange={(code) => {
+                    setLocalCodeMap((prev) => ({
                       ...prev,
-                      [currentQuestion.id]: e.target.value,
-                    }))
+                      [currentQuestion.challenge.id]: code,
+                    }));
+                    onSaveCode(currentQuestion.challenge.id, code);
+                  }}
+                  onAllTestsPassed={() =>
+                    setCodePassedMap((prev) => ({ ...prev, [currentQuestion.id]: true }))
                   }
-                  placeholder={currentQuestion.placeholder || 'Введите точный ответ'}
-                  autoComplete="off"
-                  className="w-full min-h-[46px] bg-[#0F1619] border border-[#789FA7]/45 focus:border-[#DCEEEF] rounded-xl px-4 py-2.5 font-mono text-sm text-white placeholder:text-[#5B8088] focus:outline-none focus:ring-2 focus:ring-[#9AC0C6]/40"
                 />
               </div>
+            ) : (
+              <section className="surface-card rounded-2xl p-6 sm:p-8 space-y-6">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-medium text-[#EDF2F5] leading-snug">
+                    {currentQuestion.prompt}
+                  </h2>
+                  <div className="text-xs font-mono text-[#67D5CF] mt-1.5 tabular-nums">
+                    Задание {currentIdx + 1} из {total} · {currentQuestion.topicTag}
+                  </div>
+                </div>
+
+                {currentQuestion.codeSnippet && (
+                  <div className="bg-[#090C10] border border-white/[0.08] rounded-xl overflow-hidden">
+                    <div className="px-4 py-2 bg-[#10151B] border-b border-white/[0.08] flex items-center justify-between font-mono text-[11px] text-[#7A8694]">
+                      <span>exam_fragment.py</span>
+                      <span>Python 3</span>
+                    </div>
+                    <PythonCodeView
+                      code={currentQuestion.codeSnippet}
+                      showLineNumbers
+                      className="text-xs sm:text-sm"
+                    />
+                  </div>
+                )}
+
+                {(currentQuestion.kind === 'choice' ||
+                  currentQuestion.kind === 'code_choice') && (
+                  <div className="space-y-2.5">
+                    {currentQuestion.options.map((opt, oIdx) => {
+                      const selected = choiceAnswers[currentQuestion.id] === oIdx;
+                      const isMultiLine = opt.includes('\n') || currentQuestion.kind === 'code_choice';
+                      return (
+                        <motion.button
+                          key={oIdx}
+                          type="button"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.99 }}
+                          transition={SPRING_SNAPPY}
+                          onClick={() =>
+                            setChoiceAnswers((prev) => ({
+                              ...prev,
+                              [currentQuestion.id]: oIdx,
+                            }))
+                          }
+                          className={`w-full text-left rounded-xl border px-4 py-3.5 transition-colors cursor-pointer flex items-start gap-3 ${
+                            selected
+                              ? 'bg-[#15282C] border-[#67D5CF] text-[#EDF2F5]'
+                              : 'bg-[#10151B] border-white/[0.08] text-[#D8E1E8] hover:bg-[#181F28] hover:border-white/[0.16]'
+                          }`}
+                        >
+                          <kbd className="kbd-cap shrink-0 mt-0.5">{oIdx + 1}</kbd>
+                          {isMultiLine ? (
+                            <pre className="font-mono text-xs sm:text-sm whitespace-pre-wrap leading-relaxed">
+                              <code>{opt}</code>
+                            </pre>
+                          ) : (
+                            <span className="text-sm leading-relaxed">{opt}</span>
+                          )}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {currentQuestion.kind === 'short_answer' && (
+                  <div className="space-y-2 max-w-md">
+                    <label
+                      htmlFor={`exam-input-${currentQuestion.id}`}
+                      className="block text-xs font-medium text-[#97A3B0]"
+                    >
+                      Ваш ответ
+                    </label>
+                    <input
+                      id={`exam-input-${currentQuestion.id}`}
+                      type="text"
+                      value={textAnswers[currentQuestion.id] || ''}
+                      onChange={(e) =>
+                        setTextAnswers((prev) => ({
+                          ...prev,
+                          [currentQuestion.id]: e.target.value,
+                        }))
+                      }
+                      placeholder={currentQuestion.placeholder || 'Введите точный ответ'}
+                      autoComplete="off"
+                      className="w-full min-h-[44px] bg-[#090C10] border border-white/[0.12] focus:border-[#67D5CF] rounded-lg px-4 py-2.5 font-mono text-sm text-[#EDF2F5] placeholder:text-[#525C68] focus:outline-none"
+                    />
+                  </div>
+                )}
+              </section>
             )}
-          </section>
-        )}
+          </motion.div>
+        </AnimatePresence>
 
         {/* Bottom Navigation Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -520,9 +551,9 @@ export function ModuleExamPlayer({
             type="button"
             disabled={currentIdx === 0}
             onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#DCEEEF] bg-[#1C282C] hover:bg-[#28393F] disabled:opacity-40 disabled:cursor-not-allowed border border-[#789FA7]/30 rounded-2xl transition-colors cursor-pointer"
+            className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] disabled:opacity-40 disabled:cursor-not-allowed border border-white/[0.08] rounded-lg transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
             <span>Предыдущее</span>
           </button>
 
@@ -531,19 +562,19 @@ export function ModuleExamPlayer({
               <button
                 type="button"
                 onClick={() => setCurrentIdx((i) => Math.min(total - 1, i + 1))}
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#EEF7F7] bg-[#24363C] hover:bg-[#314951] border border-[#8BB0B6]/40 rounded-2xl transition-colors cursor-pointer"
+                className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg transition-colors cursor-pointer"
               >
                 <span>Следующее</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             )}
 
             <button
               type="button"
               onClick={handleSubmitExam}
-              className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-[#131A1D] bg-[#DCEEEF] hover:bg-white rounded-2xl transition-colors cursor-pointer shadow-lg shadow-black/25"
+              className="btn-tactile min-h-[42px] inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-medium text-[#0E1217] bg-[#EDF2F5] hover:bg-white rounded-lg transition-colors cursor-pointer"
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
               <span>Завершить зачёт</span>
             </button>
           </div>

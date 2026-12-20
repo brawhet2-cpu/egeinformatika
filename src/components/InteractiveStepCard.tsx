@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   GitCompare,
+  HelpCircle,
   Layers,
   Lightbulb,
   Link2,
@@ -14,7 +15,6 @@ import {
   Puzzle,
   RotateCcw,
   Scale,
-  Sparkles,
   Table2,
   Terminal,
   ThumbsUp,
@@ -399,29 +399,29 @@ export function InteractiveStepCard({
       ? 'Внимательно сравни варианты A и B — в одном из них скрыт подвох.'
       : 'Если сомневаешься — загляни в подсказку или лайфхак выше.'
     : confidence === 'easy'
-    ? 'Отличный темп! Уверенное владение темой экономит минуты на ЕГЭ.'
+    ? 'Хороший темп. Уверенное владение темой экономит минуты на ЕГЭ.'
     : confidence === 'noted'
-    ? 'Супер, что зафиксировал приём — в следующей задаче он уже сработает на автомате.'
+    ? 'Приём зафиксирован — в следующей задаче он сработает быстрее.'
     : confidence === 'hard'
-    ? 'Ничего страшного! Ты всегда можешь открыть «Шпаргалку» сверху в любой момент урока.'
+    ? 'Ничего страшного. Шпаргалка сверху всегда под рукой.'
     : isCorrect
-    ? 'Точно! Отлично справился с заданием.'
-    : 'Разбор ошибки — лучший способ запомнить правило. Посмотри пояснение выше.';
+    ? 'Верно, задача решена.'
+    : 'Разбор ошибки помогает запомнить правило. Посмотри пояснение выше.';
 
   // Render fill_blanks template lines with clickable inline token slots
   const renderFillBlanksCode = (): ReactNode => {
     if (activity.kind !== 'fill_blanks') return null;
     const lines = activity.template.split('\n');
     return (
-      <div className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl p-4 sm:p-5 font-mono text-xs sm:text-sm leading-8 overflow-x-auto">
+      <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-4 sm:p-5 font-mono text-xs sm:text-sm leading-8 overflow-x-auto">
         {lines.map((line, lineIdx) => {
           const parts = line.split(/(\{\{\d+\}\})/g);
           return (
             <div key={lineIdx} className="flex items-baseline gap-3 whitespace-pre">
-              <span className="w-5 text-right text-[#46646C] select-none tabular-nums shrink-0 text-xs">
+              <span className="w-5 text-right text-[#525760] select-none tabular-nums shrink-0 text-xs">
                 {lineIdx + 1}
               </span>
-              <div className="flex flex-wrap items-center gap-y-1 text-[#EEF7F7]">
+              <div className="flex flex-wrap items-center gap-y-1 text-[#ECEEF0]">
                 {parts.map((part, pIdx) => {
                   const match = part.match(/^\{\{(\d+)\}\}$/);
                   if (!match) return <span key={pIdx}>{part}</span>;
@@ -438,16 +438,16 @@ export function InteractiveStepCard({
                       onClick={() =>
                         chosenToken ? handleClearBlankSlot(slotIdx) : setActiveSlot(slotIdx)
                       }
-                      className={`inline-flex items-center justify-center min-w-[64px] h-7 px-2.5 mx-0.5 rounded-lg border font-mono text-xs sm:text-sm font-bold transition-all cursor-pointer disabled:cursor-default ${
+                      className={`inline-flex items-center justify-center min-w-[64px] h-7 px-2.5 mx-0.5 rounded-md border font-mono text-xs sm:text-sm font-medium cursor-pointer disabled:cursor-default ${
                         checked
                           ? slotRight
-                            ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                            : 'bg-rose-950/80 border-rose-400 text-rose-200'
+                            ? 'bg-[#13221C] border-[#4CC38A]/60 text-[#D8F3E5]'
+                            : 'bg-[#241417] border-[#E5484D]/60 text-[#FADAD9]'
                           : chosenToken
-                          ? 'bg-[#2B464F] border-[#BDD9DC] text-white hover:bg-[#355660]'
+                          ? 'bg-[#202328] border-[#79C2C4]/60 text-[#ECEEF0] hover:bg-[#2A2E35]'
                           : isActive
-                          ? 'bg-[#1B2D34] border-[#EEF7F7] text-[#BDD9DC] ring-2 ring-[#BDD9DC]/35'
-                          : 'bg-[#141F24] border-dashed border-[#789FA7]/60 text-[#789FA7] hover:border-[#BDD9DC]'
+                          ? 'bg-[#17191C] border-[#79C2C4] text-[#79C2C4]'
+                          : 'bg-[#141619] border-dashed border-white/[0.20] text-[#727880] hover:border-white/[0.35]'
                       }`}
                     >
                       {chosenToken ?? '___'}
@@ -464,16 +464,16 @@ export function InteractiveStepCard({
 
   return (
     <div className="spring-enter max-w-4xl mx-auto space-y-5">
-      <div className="bg-[#152024] border border-[#789FA7]/28 rounded-3xl overflow-hidden glass-panel">
-        {/* Clean Sculptural Editorial Header */}
-        <div className="px-6 sm:px-8 py-5 border-b border-[#789FA7]/20 bg-[#19262B]">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#BDD9DC] mb-1.5">
-            <Icon className="w-4 h-4 text-[#9AC0C6]" />
+      <div className="bg-[#17191C] border border-white/[0.08] rounded-2xl overflow-hidden">
+        {/* Header */}
+        <div className="px-6 sm:px-8 py-5 border-b border-white/[0.08] bg-[#1B1E22]">
+          <div className="flex items-center gap-2 text-xs text-[#9BA1A8] mb-1.5">
+            <Icon className="w-4 h-4 text-[#79C2C4]" strokeWidth={1.5} />
             <span>
               {badgeMeta.label} · {lessonTitle}
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
+          <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#ECEEF0] leading-snug">
             {activity.title}
           </h2>
         </div>
@@ -481,19 +481,19 @@ export function InteractiveStepCard({
         {/* Activity Body */}
         <div className="p-6 sm:p-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <p className="text-sm sm:text-base text-[#DCEEEF] leading-relaxed">{activity.prompt}</p>
+            <p className="text-sm sm:text-base text-[#D8DDE2] leading-relaxed">{activity.prompt}</p>
             <div className="flex items-center gap-2 shrink-0">
               {!checked && (
                 <button
                   type="button"
                   onClick={() => setShowHint((v) => !v)}
-                  className={`min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium whitespace-nowrap cursor-pointer ${
                     showHint
-                      ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                      : 'bg-[#141E22] border-[#789FA7]/35 text-[#BDD9DC] hover:bg-[#233339] hover:text-white'
+                      ? 'bg-[#ECEEF0] border-[#ECEEF0] text-[#111214]'
+                      : 'bg-[#141619] border-white/[0.08] text-[#9BA1A8] hover:text-[#ECEEF0] hover:bg-[#202328]'
                   }`}
                 >
-                  <Lightbulb className="w-3.5 h-3.5" />
+                  <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>Подсказка</span>
                 </button>
               )}
@@ -501,31 +501,31 @@ export function InteractiveStepCard({
                 <button
                   type="button"
                   onClick={() => setShowLifehack((v) => !v)}
-                  className={`min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium whitespace-nowrap cursor-pointer ${
                     showLifehack
-                      ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                      : 'bg-[#141E22] border-[#789FA7]/35 text-[#9AC0C6] hover:bg-[#233339] hover:text-white'
+                      ? 'bg-[#ECEEF0] border-[#ECEEF0] text-[#111214]'
+                      : 'bg-[#141619] border-white/[0.08] text-[#9BA1A8] hover:text-[#ECEEF0] hover:bg-[#202328]'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Лайфхак</span>
+                  <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Приём</span>
                 </button>
               )}
             </div>
           </div>
 
           {showHint && !checked && (
-            <div className="bg-[#1F2F35] border border-[#9AC0C6]/35 rounded-2xl px-4 py-3 text-xs sm:text-sm text-[#EEF7F7] leading-relaxed">
-              <span className="font-bold text-[#BDD9DC]">Подсказка: </span>
+            <div className="spring-pop bg-[#141619] border border-white/[0.08] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#D8DDE2] leading-relaxed">
+              <span className="font-medium text-[#79C2C4]">Подсказка: </span>
               {contextualHint}
             </div>
           )}
 
           {showLifehack && tipPack && (
-            <div className="bg-[#1B2B31] border border-[#9AC0C6]/40 rounded-2xl p-4 space-y-2 text-xs sm:text-sm text-[#EEF7F7]">
-              <div className="font-bold text-[#DCEEEF]">{tipPack.lifehackTitle}</div>
-              <p className="text-[#C4DFE2] leading-relaxed">{tipPack.lifehack}</p>
-              <div className="bg-[#0F1619] border border-[#5B8088]/35 rounded-xl px-3 py-2 font-mono text-xs text-[#EEF7F7] overflow-x-auto">
+            <div className="spring-pop bg-[#141619] border border-white/[0.08] rounded-xl p-4 space-y-2 text-xs sm:text-sm text-[#ECEEF0]">
+              <div className="font-medium text-[#79C2C4]">{tipPack.lifehackTitle}</div>
+              <p className="text-[#9BA1A8] leading-relaxed">{tipPack.lifehack}</p>
+              <div className="bg-[#0D0E10] border border-white/[0.08] rounded-lg px-3 py-2 font-mono text-xs text-[#ECEEF0] overflow-x-auto">
                 {tipPack.quickFormula}
               </div>
             </div>
@@ -534,16 +534,16 @@ export function InteractiveStepCard({
           {/* 1. PREDICT THE OUTPUT */}
           {activity.kind === 'predict' && (
             <div className="space-y-4">
-              <pre className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl p-4 text-sm font-mono text-[#EEF7F7] overflow-x-auto leading-relaxed">
+              <pre className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-4 text-sm font-mono text-[#ECEEF0] overflow-x-auto leading-relaxed">
                 <code>{activity.code}</code>
               </pre>
 
               <div>
                 <label
                   htmlFor="predict-output-input"
-                  className="block text-xs font-semibold text-[#9AC0C6] mb-1.5"
+                  className="block text-xs text-[#9BA1A8] mb-1.5"
                 >
-                  Что выведет программа:
+                  Что выведет программа
                 </label>
                 <input
                   id="predict-output-input"
@@ -555,20 +555,20 @@ export function InteractiveStepCard({
                     if (e.key === 'Enter' && canCheck && !checked) handleCheckPredict();
                   }}
                   placeholder="Введите ответ"
-                  className="w-full px-4 py-3 bg-[#111A1E] border border-[#789FA7]/45 rounded-xl font-mono text-sm text-white placeholder-[#5B8088] focus:outline-none focus:ring-2 focus:ring-[#BDD9DC] disabled:opacity-75"
+                  className="w-full h-11 px-4 bg-[#0D0E10] border border-white/[0.12] rounded-lg font-mono text-sm text-[#ECEEF0] placeholder-[#525760] focus:outline-none focus:border-[#79C2C4] disabled:opacity-75"
                 />
               </div>
 
               {checked && actualRunOutput !== null && (
-                <div className="bg-[#0C1215] border border-[#5B8088]/35 rounded-xl px-4 py-3 font-mono text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-[#0D0E10] border border-white/[0.08] rounded-lg px-4 py-3 font-mono text-xs flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-[#789FA7]">Вывод Python: </span>
-                    <span className="text-emerald-300 font-semibold">{actualRunOutput}</span>
+                    <span className="text-[#727880]">Вывод Python: </span>
+                    <span className="text-[#4CC38A] font-medium">{actualRunOutput}</span>
                   </div>
                   {!isCorrect && (
                     <div>
-                      <span className="text-[#789FA7]">Ваш ответ: </span>
-                      <span className="text-rose-300 font-semibold">{predictInput}</span>
+                      <span className="text-[#727880]">Ваш ответ: </span>
+                      <span className="text-[#E5484D] font-medium">{predictInput}</span>
                     </div>
                   )}
                 </div>
@@ -580,19 +580,19 @@ export function InteractiveStepCard({
           {activity.kind === 'bugfix' && (
             <div className="space-y-4">
               <div>
-                <div className="text-xs font-semibold text-[#9AC0C6] mb-2">
-                  1. Выберите строку с ошибкой:
+                <div className="text-xs text-[#9BA1A8] mb-2">
+                  1. Выберите строку с ошибкой
                 </div>
-                <div className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl overflow-hidden divide-y divide-[#202F35]">
+                <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl overflow-hidden divide-y divide-white/[0.06]">
                   {activity.lines.map((line, idx) => {
                     const selected = selectedBugLine === idx;
-                    let rowCls = 'hover:bg-[#1B282D] text-[#DCEEEF]';
+                    let rowCls = 'hover:bg-[#17191C] text-[#D8DDE2]';
                     if (!checked && selected) {
-                      rowCls = 'bg-[#2E464F] text-white';
+                      rowCls = 'bg-[#1C2427] text-[#ECEEF0]';
                     } else if (checked && idx === activity.bugLineIndex) {
-                      rowCls = 'bg-emerald-950/70 text-emerald-200';
+                      rowCls = 'bg-[#13221C] text-[#D8F3E5]';
                     } else if (checked && selected && idx !== activity.bugLineIndex) {
-                      rowCls = 'bg-rose-950/70 text-rose-200';
+                      rowCls = 'bg-[#241417] text-[#FADAD9]';
                     }
                     return (
                       <button
@@ -600,9 +600,9 @@ export function InteractiveStepCard({
                         type="button"
                         disabled={checked}
                         onClick={() => setSelectedBugLine(idx)}
-                        className={`w-full text-left px-4 py-2.5 font-mono text-xs sm:text-sm flex items-center gap-3 transition-colors cursor-pointer disabled:cursor-default ${rowCls}`}
+                        className={`w-full text-left px-4 py-2.5 font-mono text-xs sm:text-sm flex items-center gap-3 cursor-pointer disabled:cursor-default ${rowCls}`}
                       >
-                        <span className="w-5 text-right text-[#5B8088] select-none tabular-nums shrink-0">
+                        <span className="w-5 text-right text-[#525760] select-none tabular-nums shrink-0">
                           {idx + 1}
                         </span>
                         <code className="whitespace-pre overflow-x-auto">{line}</code>
@@ -613,20 +613,20 @@ export function InteractiveStepCard({
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-[#9AC0C6] mb-2">
-                  2. Выберите исправление:
+                <div className="text-xs text-[#9BA1A8] mb-2">
+                  2. Выберите исправление
                 </div>
                 <div className="space-y-2">
                   {activity.fixOptions.map((fix, idx) => {
                     const chosen = selectedFixIdx === idx;
                     let cls =
-                      'border-[#789FA7]/25 bg-[#121B1F] hover:bg-[#1E2E34] hover:border-[#BDD9DC]/50 text-[#EEF7F7]';
+                      'border-white/[0.08] bg-[#131518] hover:bg-[#1E2126] hover:border-white/[0.16] text-[#ECEEF0]';
                     if (!checked && chosen) {
-                      cls = 'border-[#DCEEEF] bg-[#294149] text-white ring-2 ring-[#BDD9DC]/30';
+                      cls = 'border-[#79C2C4] bg-[#1C2427] text-[#ECEEF0]';
                     } else if (checked && idx === activity.correctFixIndex) {
-                      cls = 'border-emerald-400 bg-emerald-950/65 text-emerald-100';
+                      cls = 'border-[#4CC38A]/60 bg-[#13221C] text-[#D8F3E5]';
                     } else if (checked && chosen && idx !== activity.correctFixIndex) {
-                      cls = 'border-rose-400 bg-rose-950/65 text-rose-100';
+                      cls = 'border-[#E5484D]/60 bg-[#241417] text-[#FADAD9]';
                     }
                     return (
                       <button
@@ -634,7 +634,7 @@ export function InteractiveStepCard({
                         type="button"
                         disabled={checked}
                         onClick={() => setSelectedFixIdx(idx)}
-                        className={`w-full text-left px-4 py-3 rounded-xl border font-mono text-xs sm:text-sm transition-colors cursor-pointer disabled:cursor-default ${cls}`}
+                        className={`w-full text-left px-4 py-3 rounded-xl border font-mono text-xs sm:text-sm cursor-pointer disabled:cursor-default ${cls}`}
                       >
                         {fix}
                       </button>
@@ -648,25 +648,25 @@ export function InteractiveStepCard({
           {/* 3. ASSEMBLE CODE IN ORDER */}
           {activity.kind === 'order' && (
             <div className="space-y-4">
-              <div className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl p-4 min-h-[140px]">
+              <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-4 min-h-[140px]">
                 <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-xs font-semibold text-[#9AC0C6] tabular-nums">
-                    Собранный код · {pickedIds.length} из {scrambledOrder.length}
+                  <span className="text-xs text-[#9BA1A8] font-mono tabular-nums">
+                    Собранный код · {pickedIds.length} / {scrambledOrder.length}
                   </span>
                   {!checked && pickedIds.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setPickedIds([])}
-                      className="inline-flex items-center gap-1 text-xs text-[#9AC0C6] hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs text-[#9BA1A8] hover:text-[#ECEEF0] cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>Очистить</span>
                     </button>
                   )}
                 </div>
 
                 {pickedIds.length === 0 ? (
-                  <div className="text-xs text-[#5B8088] py-6 text-center">
+                  <div className="text-xs text-[#525760] py-6 text-center">
                     Нажимайте на строки ниже в нужном порядке
                   </div>
                 ) : (
@@ -681,15 +681,15 @@ export function InteractiveStepCard({
                           type="button"
                           disabled={checked}
                           onClick={() => setPickedIds((prev) => prev.filter((x) => x !== id))}
-                          className={`w-full text-left px-3.5 py-2.5 rounded-xl border font-mono text-xs sm:text-sm flex items-center gap-3 transition-colors cursor-pointer disabled:cursor-default ${
+                          className={`w-full text-left px-3.5 py-2.5 rounded-lg border font-mono text-xs sm:text-sm flex items-center gap-3 cursor-pointer disabled:cursor-default ${
                             !checked
-                              ? 'bg-[#213238] border-[#9AC0C6]/40 text-white hover:bg-[#2B4048]'
+                              ? 'bg-[#1B1E22] border-white/[0.12] text-[#ECEEF0] hover:bg-[#23272D]'
                               : lineRight
-                              ? 'bg-emerald-950/65 border-emerald-400/50 text-emerald-100'
-                              : 'bg-rose-950/65 border-rose-400/50 text-rose-100'
+                              ? 'bg-[#13221C] border-[#4CC38A]/50 text-[#D8F3E5]'
+                              : 'bg-[#241417] border-[#E5484D]/50 text-[#FADAD9]'
                           }`}
                         >
-                          <span className="text-[11px] text-[#8BB0B6] tabular-nums w-4">
+                          <span className="text-[11px] text-[#727880] tabular-nums w-4">
                             {pos + 1}.
                           </span>
                           <code className="whitespace-pre">{item.line}</code>
@@ -702,7 +702,7 @@ export function InteractiveStepCard({
 
               {!checked && (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[#9AC0C6]">Строки кода:</div>
+                  <div className="text-xs text-[#9BA1A8]">Строки кода</div>
                   <div className="flex flex-col gap-2">
                     {scrambledOrder
                       .filter((item) => !pickedIds.includes(item.id))
@@ -711,7 +711,7 @@ export function InteractiveStepCard({
                           key={item.id}
                           type="button"
                           onClick={() => setPickedIds((prev) => [...prev, item.id])}
-                          className="w-full text-left px-4 py-2.5 bg-[#121B1F] hover:bg-[#213138] border border-[#789FA7]/30 hover:border-[#BDD9DC]/60 rounded-xl font-mono text-xs sm:text-sm text-[#EEF7F7] transition-colors cursor-pointer"
+                          className="w-full text-left px-4 py-2.5 bg-[#131518] hover:bg-[#1E2126] border border-white/[0.08] hover:border-white/[0.16] rounded-lg font-mono text-xs sm:text-sm text-[#ECEEF0] cursor-pointer"
                         >
                           <code className="whitespace-pre">{item.line}</code>
                         </button>
@@ -721,12 +721,12 @@ export function InteractiveStepCard({
               )}
 
               {checked && !isCorrect && (
-                <div className="bg-[#0C1215] border border-[#5B8088]/35 rounded-xl p-3.5">
-                  <div className="text-xs text-[#9AC0C6] mb-1.5 flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Правильный порядок:</span>
+                <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-3.5">
+                  <div className="text-xs text-[#9BA1A8] mb-1.5 flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Правильный порядок</span>
                   </div>
-                  <pre className="font-mono text-xs text-emerald-300 leading-relaxed overflow-x-auto">
+                  <pre className="font-mono text-xs text-[#4CC38A] leading-relaxed overflow-x-auto">
                     <code>{activity.correctLines.join('\n')}</code>
                   </pre>
                 </div>
@@ -738,7 +738,7 @@ export function InteractiveStepCard({
           {activity.kind === 'match' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-[#9AC0C6]">1. Выберите слева:</div>
+                <div className="text-xs text-[#9BA1A8]">1. Выберите слева</div>
                 {activity.pairs.map((p, idx) => {
                   const done = Boolean(matchedMap[idx]);
                   const active = activeLeftIdx === idx;
@@ -748,12 +748,12 @@ export function InteractiveStepCard({
                       type="button"
                       disabled={done || checked}
                       onClick={() => setActiveLeftIdx(idx)}
-                      className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-mono font-semibold transition-colors cursor-pointer disabled:cursor-default ${
+                      className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-mono cursor-pointer disabled:cursor-default ${
                         done
-                          ? 'bg-emerald-950/60 border-emerald-400/50 text-emerald-200'
+                          ? 'bg-[#13221C] border-[#4CC38A]/45 text-[#D8F3E5]'
                           : active
-                          ? 'bg-[#2E464F] border-[#DCEEEF] text-white ring-2 ring-[#BDD9DC]/35'
-                          : 'bg-[#121B1F] border-[#789FA7]/25 text-[#DCEEEF] hover:bg-[#213138]'
+                          ? 'bg-[#1C2427] border-[#79C2C4] text-[#ECEEF0]'
+                          : 'bg-[#131518] border-white/[0.08] text-[#D8DDE2] hover:bg-[#1E2126]'
                       }`}
                     >
                       {p.left}
@@ -763,7 +763,7 @@ export function InteractiveStepCard({
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-[#9AC0C6]">2. Выберите пару справа:</div>
+                <div className="text-xs text-[#9BA1A8]">2. Выберите пару справа</div>
                 {shuffledRights.map((rightVal) => {
                   const used = Object.values(matchedMap).includes(rightVal);
                   const isFlashingWrong = wrongFlash === rightVal;
@@ -773,12 +773,12 @@ export function InteractiveStepCard({
                       type="button"
                       disabled={used || checked || activeLeftIdx === null}
                       onClick={() => handleMatchRightClick(rightVal)}
-                      className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:cursor-default ${
+                      className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm cursor-pointer disabled:cursor-default ${
                         used
-                          ? 'bg-emerald-950/50 border-emerald-400/40 text-emerald-200/80'
+                          ? 'bg-[#13221C] border-[#4CC38A]/35 text-[#D8F3E5]/75'
                           : isFlashingWrong
-                          ? 'bg-rose-950/75 border-rose-400 text-rose-100'
-                          : 'bg-[#121B1F] border-[#789FA7]/30 hover:bg-[#23343B] hover:border-[#BDD9DC]/60 text-[#EEF7F7]'
+                          ? 'bg-[#241417] border-[#E5484D] text-[#FADAD9]'
+                          : 'bg-[#131518] border-white/[0.08] hover:bg-[#1E2126] hover:border-white/[0.16] text-[#ECEEF0]'
                       }`}
                     >
                       {rightVal}
@@ -797,8 +797,8 @@ export function InteractiveStepCard({
               {!checked && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#9AC0C6]">
-                      Выберите фрагменты для пропусков:
+                    <span className="text-xs text-[#9BA1A8]">
+                      Выберите фрагменты для пропусков
                     </span>
                     {Object.keys(slotChipIds).length > 0 && (
                       <button
@@ -807,9 +807,9 @@ export function InteractiveStepCard({
                           setSlotChipIds({});
                           setActiveSlot(0);
                         }}
-                        className="inline-flex items-center gap-1 text-xs text-[#9AC0C6] hover:text-white cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs text-[#9BA1A8] hover:text-[#ECEEF0] cursor-pointer"
                       >
-                        <RotateCcw className="w-3 h-3" />
+                        <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>Сбросить</span>
                       </button>
                     )}
@@ -823,10 +823,10 @@ export function InteractiveStepCard({
                           type="button"
                           disabled={used}
                           onClick={() => handlePickBlankChip(chip.id)}
-                          className={`px-3.5 py-2 rounded-xl border font-mono text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:cursor-default ${
+                          className={`px-3 py-1.5 rounded-lg border font-mono text-xs sm:text-sm cursor-pointer disabled:cursor-default ${
                             used
-                              ? 'bg-[#10181C] border-[#46646C]/30 text-[#46646C] opacity-50'
-                              : 'bg-[#19282E] hover:bg-[#294149] border-[#789FA7]/40 hover:border-[#DCEEEF] text-[#EEF7F7]'
+                              ? 'bg-[#111214] border-white/[0.04] text-[#525760] opacity-50'
+                              : 'bg-[#202328] hover:bg-[#2A2E35] border-white/[0.10] hover:border-[#79C2C4]/60 text-[#ECEEF0]'
                           }`}
                         >
                           {chip.token}
@@ -838,12 +838,12 @@ export function InteractiveStepCard({
               )}
 
               {checked && !isCorrect && (
-                <div className="bg-[#0C1215] border border-[#5B8088]/35 rounded-xl p-3.5">
-                  <div className="text-xs text-[#9AC0C6] mb-1.5 flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Верный код:</span>
+                <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-3.5">
+                  <div className="text-xs text-[#9BA1A8] mb-1.5 flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Верный код</span>
                   </div>
-                  <pre className="font-mono text-xs text-emerald-300 leading-relaxed overflow-x-auto">
+                  <pre className="font-mono text-xs text-[#4CC38A] leading-relaxed overflow-x-auto">
                     <code>
                       {activity.template.replace(
                         /\{\{(\d+)\}\}/g,
@@ -856,29 +856,29 @@ export function InteractiveStepCard({
             </div>
           )}
 
-          {/* 6. TRACE TABLE (STEP-BY-STEP DEBUGGER) */}
+          {/* 6. TRACE TABLE */}
           {activity.kind === 'trace' && (
             <div className="space-y-4">
-              <pre className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl p-4 text-xs sm:text-sm font-mono text-[#EEF7F7] overflow-x-auto leading-relaxed">
+              <pre className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-4 text-xs sm:text-sm font-mono text-[#ECEEF0] overflow-x-auto leading-relaxed">
                 <code>{activity.code}</code>
               </pre>
 
-              <div className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl overflow-x-auto">
+              <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl overflow-x-auto">
                 <table className="w-full text-left border-collapse font-mono text-xs sm:text-sm">
                   <thead>
-                    <tr className="bg-[#141F24] border-b border-[#5B8088]/30 text-[#9AC0C6]">
-                      <th className="px-4 py-2.5 font-sans text-xs font-semibold">Шаг</th>
+                    <tr className="bg-[#141619] border-b border-white/[0.08] text-[#9BA1A8]">
+                      <th className="px-4 py-2.5 font-sans text-xs font-medium">Шаг</th>
                       {activity.columns.map((col) => (
-                        <th key={col} className="px-4 py-2.5 text-center font-bold text-[#DCEEEF]">
+                        <th key={col} className="px-4 py-2.5 text-center font-medium text-[#ECEEF0]">
                           {col}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1D2B31]">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {activity.rows.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-[#131E23]/60">
-                        <td className="px-4 py-2.5 font-sans text-xs text-[#9AC0C6] whitespace-nowrap">
+                      <tr key={rIdx} className="hover:bg-[#141619]">
+                        <td className="px-4 py-2.5 font-sans text-xs text-[#9BA1A8] whitespace-nowrap">
                           {row.step}
                         </td>
                         {row.cells.map((cell, cIdx) => {
@@ -887,7 +887,7 @@ export function InteractiveStepCard({
                             return (
                               <td
                                 key={cIdx}
-                                className="px-4 py-2.5 text-center text-[#BDD9DC] tabular-nums"
+                                className="px-4 py-2.5 text-center text-[#D8DDE2] tabular-nums"
                               >
                                 {cell.value}
                               </td>
@@ -910,16 +910,16 @@ export function InteractiveStepCard({
                                 }}
                                 placeholder="?"
                                 aria-label={`${row.step}, ${activity.columns[cIdx]}`}
-                                className={`w-20 sm:w-24 px-2 py-1.5 rounded-lg border text-center font-mono text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#BDD9DC] transition-colors ${
+                                className={`w-20 sm:w-24 px-2 py-1.5 rounded-md border text-center font-mono text-xs sm:text-sm focus:outline-none focus:border-[#79C2C4] ${
                                   checked
                                     ? cellRight
-                                      ? 'bg-emerald-950/75 border-emerald-400 text-emerald-200'
-                                      : 'bg-rose-950/75 border-rose-400 text-rose-200'
-                                    : 'bg-[#17242A] border-[#789FA7]/55 text-white placeholder-[#5B8088]'
+                                      ? 'bg-[#13221C] border-[#4CC38A]/60 text-[#D8F3E5]'
+                                      : 'bg-[#241417] border-[#E5484D]/60 text-[#FADAD9]'
+                                    : 'bg-[#17191C] border-white/[0.14] text-[#ECEEF0] placeholder-[#525760]'
                                 }`}
                               />
                               {checked && !cellRight && (
-                                <div className="text-[11px] text-emerald-300 mt-1 font-semibold">
+                                <div className="text-[11px] text-[#4CC38A] mt-1">
                                   → {cell.value}
                                 </div>
                               )}
@@ -943,17 +943,17 @@ export function InteractiveStepCard({
                 return (
                   <div
                     key={idx}
-                    className={`rounded-2xl border p-4 transition-colors ${
+                    className={`rounded-xl border p-4 ${
                       checked
                         ? right
-                          ? 'bg-emerald-950/45 border-emerald-400/45'
-                          : 'bg-rose-950/45 border-rose-400/45'
-                        : 'bg-[#111A1E] border-[#789FA7]/25'
+                          ? 'bg-[#13221C] border-[#4CC38A]/35'
+                          : 'bg-[#241417] border-[#E5484D]/35'
+                        : 'bg-[#131518] border-white/[0.08]'
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <p className="text-sm text-[#EEF7F7] leading-relaxed font-medium">
-                        <span className="text-[#8BB0B6] font-mono text-xs mr-2">{idx + 1}.</span>
+                      <p className="text-sm text-[#ECEEF0] leading-relaxed">
+                        <span className="text-[#727880] font-mono text-xs mr-2">{idx + 1}.</span>
                         {st.text}
                       </p>
                       <div className="flex items-center gap-2 shrink-0">
@@ -965,13 +965,13 @@ export function InteractiveStepCard({
                         ).map((btn) => {
                           const active = picked === btn.val;
                           let btnCls =
-                            'bg-[#19262B] border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#23353C] hover:text-white';
+                            'bg-[#1B1E22] border-white/[0.08] text-[#9BA1A8] hover:bg-[#23272D] hover:text-[#ECEEF0]';
                           if (!checked && active) {
-                            btnCls = 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]';
+                            btnCls = 'bg-[#ECEEF0] border-[#ECEEF0] text-[#111214]';
                           } else if (checked && st.isTrue === btn.val) {
-                            btnCls = 'bg-emerald-400 border-emerald-300 text-[#0F1619]';
+                            btnCls = 'bg-[#4CC38A] border-[#4CC38A] text-[#111214]';
                           } else if (checked && active && st.isTrue !== btn.val) {
-                            btnCls = 'bg-rose-400 border-rose-300 text-[#0F1619]';
+                            btnCls = 'bg-[#E5484D] border-[#E5484D] text-[#111214]';
                           }
                           return (
                             <button
@@ -981,7 +981,7 @@ export function InteractiveStepCard({
                               onClick={() =>
                                 setTfAnswers((prev) => ({ ...prev, [idx]: btn.val }))
                               }
-                              className={`min-h-[36px] px-4 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer disabled:cursor-default ${btnCls}`}
+                              className={`h-8 px-3.5 rounded-lg border text-xs font-medium cursor-pointer disabled:cursor-default ${btnCls}`}
                             >
                               {btn.label}
                             </button>
@@ -991,7 +991,7 @@ export function InteractiveStepCard({
                     </div>
 
                     {checked && (
-                      <p className="mt-2.5 pt-2.5 border-t border-white/10 text-xs text-[#DCEEEF] leading-relaxed">
+                      <p className="mt-2.5 pt-2.5 border-t border-white/[0.08] text-xs text-[#D8DDE2] leading-relaxed">
                         {st.reason}
                       </p>
                     )}
@@ -1004,7 +1004,6 @@ export function InteractiveStepCard({
           {/* 8. CLASSIFY INTO BUCKETS */}
           {activity.kind === 'classify' && (
             <div className="space-y-4">
-              {/* Target category buckets */}
               <div
                 className={`grid grid-cols-1 gap-3 ${
                   activity.buckets.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
@@ -1017,17 +1016,17 @@ export function InteractiveStepCard({
                   return (
                     <div
                       key={bucket.id}
-                      className="bg-[#0E171B] border border-[#789FA7]/30 rounded-2xl p-3.5 min-h-[116px] flex flex-col gap-2"
+                      className="bg-[#121417] border border-white/[0.08] rounded-xl p-3.5 min-h-[116px] flex flex-col gap-2"
                     >
                       <div>
-                        <div className="text-xs font-bold text-[#EEF7F7]">{bucket.label}</div>
+                        <div className="text-xs font-medium text-[#ECEEF0]">{bucket.label}</div>
                         {bucket.hint && (
-                          <div className="text-[11px] text-[#789FA7]">{bucket.hint}</div>
+                          <div className="text-[11px] text-[#727880]">{bucket.hint}</div>
                         )}
                       </div>
 
                       {assigned.length === 0 ? (
-                        <div className="flex-1 flex items-center justify-center text-[11px] text-[#4F6E76] border border-dashed border-[#46646C]/40 rounded-xl py-3">
+                        <div className="flex-1 flex items-center justify-center text-[11px] text-[#525760] border border-dashed border-white/[0.10] rounded-lg py-3">
                           Пока пусто
                         </div>
                       ) : (
@@ -1047,12 +1046,12 @@ export function InteractiveStepCard({
                                   })
                                 }
                                 title={checked ? undefined : 'Нажмите, чтобы вернуть назад'}
-                                className={`px-2.5 py-1.5 rounded-lg border font-mono text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${
+                                className={`px-2.5 py-1 rounded-md border font-mono text-xs cursor-pointer disabled:cursor-default ${
                                   checked
                                     ? itemRight
-                                      ? 'bg-emerald-950/75 border-emerald-400 text-emerald-200'
-                                      : 'bg-rose-950/75 border-rose-400 text-rose-200'
-                                    : 'bg-[#22353D] border-[#9AC0C6]/45 text-white hover:bg-[#2C454F]'
+                                      ? 'bg-[#13221C] border-[#4CC38A]/55 text-[#D8F3E5]'
+                                      : 'bg-[#241417] border-[#E5484D]/55 text-[#FADAD9]'
+                                    : 'bg-[#202328] border-white/[0.12] text-[#ECEEF0] hover:bg-[#2A2E35]'
                                 }`}
                               >
                                 {item.label}
@@ -1066,12 +1065,11 @@ export function InteractiveStepCard({
                 })}
               </div>
 
-              {/* Unassigned items with instant 1-click bucket buttons */}
               {!checked &&
                 shuffledClassifyItems.some((item) => !classifyMap[item.id]) && (
                   <div className="space-y-2">
-                    <div className="text-xs font-semibold text-[#9AC0C6]">
-                      Выберите группу для каждого элемента:
+                    <div className="text-xs text-[#9BA1A8]">
+                      Выберите группу для каждого элемента
                     </div>
                     <div className="space-y-2">
                       {shuffledClassifyItems
@@ -1079,9 +1077,9 @@ export function InteractiveStepCard({
                         .map((item) => (
                           <div
                             key={item.id}
-                            className="bg-[#121C20] border border-[#789FA7]/25 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                            className="bg-[#131518] border border-white/[0.08] rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                           >
-                            <code className="font-mono text-xs sm:text-sm font-semibold text-[#EEF7F7]">
+                            <code className="font-mono text-xs sm:text-sm text-[#ECEEF0]">
                               {item.label}
                             </code>
                             <div className="flex flex-wrap gap-1.5">
@@ -1095,7 +1093,7 @@ export function InteractiveStepCard({
                                       [item.id]: bucket.id,
                                     }))
                                   }
-                                  className="px-3 py-1.5 rounded-lg bg-[#1D2E35] hover:bg-[#DCEEEF] text-[#DCEEEF] hover:text-[#131A1D] border border-[#789FA7]/35 text-xs font-semibold transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 rounded-md bg-[#202328] hover:bg-[#ECEEF0] text-[#ECEEF0] hover:text-[#111214] border border-white/[0.08] text-xs font-medium cursor-pointer"
                                 >
                                   → {bucket.label}
                                 </button>
@@ -1108,11 +1106,11 @@ export function InteractiveStepCard({
                 )}
 
               {checked && !isCorrect && (
-                <div className="bg-[#0C1215] border border-[#5B8088]/35 rounded-xl p-3.5 text-xs space-y-1.5">
-                  <div className="text-[#9AC0C6] font-semibold">Верное распределение:</div>
+                <div className="bg-[#0D0E10] border border-white/[0.08] rounded-xl p-3.5 text-xs space-y-1.5">
+                  <div className="text-[#9BA1A8]">Верное распределение</div>
                   {activity.buckets.map((b) => (
-                    <div key={b.id} className="text-[#DCEEEF]">
-                      <span className="font-bold text-emerald-300">{b.label}: </span>
+                    <div key={b.id} className="text-[#D8DDE2]">
+                      <span className="font-medium text-[#4CC38A]">{b.label}: </span>
                       <span className="font-mono">
                         {activity.items
                           .filter((it) => it.bucketId === b.id)
@@ -1140,12 +1138,12 @@ export function InteractiveStepCard({
                   const isWinner = checked && activity.correctSide === side;
                   const isWrongPick = checked && chosen && activity.correctSide !== side;
                   const borderCls = isWinner
-                    ? 'border-emerald-400 bg-emerald-950/35'
+                    ? 'border-[#4CC38A]/60 bg-[#13221C]/50'
                     : isWrongPick
-                    ? 'border-rose-400 bg-rose-950/35'
+                    ? 'border-[#E5484D]/60 bg-[#241417]/50'
                     : chosen
-                    ? 'border-[#DCEEEF] bg-[#1E3138] ring-2 ring-[#BDD9DC]/30'
-                    : 'border-[#789FA7]/30 bg-[#0E161A] hover:border-[#BDD9DC]/60';
+                    ? 'border-[#79C2C4] bg-[#161D20]'
+                    : 'border-white/[0.08] bg-[#0D0E10] hover:border-white/[0.16]';
 
                   return (
                     <button
@@ -1153,25 +1151,25 @@ export function InteractiveStepCard({
                       type="button"
                       disabled={checked}
                       onClick={() => setPickedSide(side)}
-                      className={`text-left rounded-2xl border overflow-hidden transition-all flex flex-col cursor-pointer disabled:cursor-default ${borderCls}`}
+                      className={`text-left rounded-xl border overflow-hidden flex flex-col cursor-pointer disabled:cursor-default ${borderCls}`}
                     >
-                      <div className="px-4 py-2.5 border-b border-[#5B8088]/25 bg-[#152227] flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#EEF7F7]">
+                      <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#141619] flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[#ECEEF0]">
                           Вариант {side} · {data.label}
                         </span>
                         {chosen && !checked && (
-                          <span className="text-[11px] font-bold text-[#131A1D] bg-[#DCEEEF] px-2 py-0.5 rounded-md">
+                          <span className="text-[11px] font-medium text-[#111214] bg-[#ECEEF0] px-2 py-0.5 rounded-md">
                             Выбрано
                           </span>
                         )}
                         {isWinner && (
-                          <span className="text-[11px] font-bold text-emerald-300">Верный код</span>
+                          <span className="text-[11px] font-medium text-[#4CC38A]">Верный код</span>
                         )}
                         {isWrongPick && (
-                          <span className="text-[11px] font-bold text-rose-300">С ошибкой</span>
+                          <span className="text-[11px] font-medium text-[#E5484D]">С ошибкой</span>
                         )}
                       </div>
-                      <pre className="p-4 font-mono text-xs sm:text-[13px] text-[#EEF7F7] leading-6 overflow-x-auto flex-1">
+                      <pre className="p-4 font-mono text-xs sm:text-[13px] text-[#ECEEF0] leading-6 overflow-x-auto flex-1">
                         <code>{data.code}</code>
                       </pre>
                     </button>
@@ -1181,15 +1179,15 @@ export function InteractiveStepCard({
 
               {diffRunOut && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
-                  <div className="bg-[#0C1215] border border-[#5B8088]/35 rounded-xl px-3.5 py-2.5">
-                    <div className="text-[#8BB0B6] mb-1">Вывод A:</div>
-                    <div className={diffRunOut.a.err ? 'text-rose-300' : 'text-[#EEF7F7]'}>
+                  <div className="bg-[#0D0E10] border border-white/[0.08] rounded-lg px-3.5 py-2.5">
+                    <div className="text-[#727880] mb-1">Вывод A</div>
+                    <div className={diffRunOut.a.err ? 'text-[#E5484D]' : 'text-[#ECEEF0]'}>
                       {diffRunOut.a.err || diffRunOut.a.out || '(пусто)'}
                     </div>
                   </div>
-                  <div className="bg-[#0C1215] border border-[#5B8088]/35 rounded-xl px-3.5 py-2.5">
-                    <div className="text-[#8BB0B6] mb-1">Вывод B:</div>
-                    <div className={diffRunOut.b.err ? 'text-rose-300' : 'text-[#EEF7F7]'}>
+                  <div className="bg-[#0D0E10] border border-white/[0.08] rounded-lg px-3.5 py-2.5">
+                    <div className="text-[#727880] mb-1">Вывод B</div>
+                    <div className={diffRunOut.b.err ? 'text-[#E5484D]' : 'text-[#ECEEF0]'}>
                       {diffRunOut.b.err || diffRunOut.b.out || '(пусто)'}
                     </div>
                   </div>
@@ -1202,22 +1200,22 @@ export function InteractiveStepCard({
           {checked && (
             <div className="space-y-3">
               <div
-                className={`rounded-2xl p-4 border ${
+                className={`rounded-xl p-4 border ${
                   isCorrect
-                    ? 'spring-pop bg-emerald-950/60 border-emerald-400/45 text-emerald-100'
-                    : 'spring-nudge bg-rose-950/60 border-rose-400/45 text-rose-100'
+                    ? 'spring-pop bg-[#13221C] border-[#4CC38A]/35 text-[#D8F3E5]'
+                    : 'spring-nudge bg-[#241417] border-[#E5484D]/35 text-[#FADAD9]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-1.5">
-                  <div className="flex items-center gap-2 font-semibold text-sm">
+                  <div className="flex items-center gap-2 font-medium text-sm">
                     {isCorrect ? (
                       <>
-                        <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                        <span>Верно!</span>
+                        <CheckCircle2 className="w-4 h-4 text-[#4CC38A]" strokeWidth={1.5} />
+                        <span>Верно</span>
                       </>
                     ) : (
                       <>
-                        <XCircle className="w-4 h-4 text-rose-300" />
+                        <XCircle className="w-4 h-4 text-[#E5484D]" strokeWidth={1.5} />
                         <span>Есть ошибка — разберёмся</span>
                       </>
                     )}
@@ -1229,9 +1227,9 @@ export function InteractiveStepCard({
                     <button
                       type="button"
                       onClick={handleRunCorrectCode}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold transition-colors cursor-pointer shrink-0"
+                      className="h-7 inline-flex items-center gap-1.5 px-3 rounded-md bg-[#ECEEF0] hover:bg-white text-[#111214] text-xs font-medium cursor-pointer shrink-0"
                     >
-                      <Play className="w-3 h-3 fill-current" />
+                      <Play className="w-3 h-3 fill-current" strokeWidth={1.5} />
                       <span>Запустить код</span>
                     </button>
                   )}
@@ -1240,19 +1238,19 @@ export function InteractiveStepCard({
                     <button
                       type="button"
                       onClick={handleRunSpotDiffComparison}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold transition-colors cursor-pointer shrink-0"
+                      className="h-7 inline-flex items-center gap-1.5 px-3 rounded-md bg-[#ECEEF0] hover:bg-white text-[#111214] text-xs font-medium cursor-pointer shrink-0"
                     >
-                      <Play className="w-3 h-3 fill-current" />
+                      <Play className="w-3 h-3 fill-current" strokeWidth={1.5} />
                       <span>Сравнить вывод A и B</span>
                     </button>
                   )}
                 </div>
-                <p className="text-sm leading-relaxed opacity-95">{activity.explanation}</p>
+                <p className="text-sm leading-relaxed opacity-90">{activity.explanation}</p>
 
                 {fixedRunOutput && (
-                  <div className="mt-3 bg-[#0C1215] border border-[#5B8088]/35 rounded-xl px-3.5 py-2.5 font-mono text-xs">
-                    <span className="text-[#789FA7]">Результат запуска: </span>
-                    <span className={fixedRunOutput.err ? 'text-rose-300' : 'text-emerald-300'}>
+                  <div className="mt-3 bg-[#0D0E10] border border-white/[0.08] rounded-lg px-3.5 py-2.5 font-mono text-xs">
+                    <span className="text-[#727880]">Результат запуска: </span>
+                    <span className={fixedRunOutput.err ? 'text-[#E5484D]' : 'text-[#4CC38A]'}>
                       {fixedRunOutput.err || fixedRunOutput.out || '(код выполнился без вывода)'}
                     </span>
                   </div>
@@ -1260,12 +1258,12 @@ export function InteractiveStepCard({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[#8BB0B6] mr-1">Как задача?</span>
+                <span className="text-xs text-[#9BA1A8] mr-1">Как задача?</span>
                 {(
                   [
                     { id: 'easy', label: 'Легко', icon: ThumbsUp },
                     { id: 'noted', label: 'Запомнил', icon: BookmarkCheck },
-                    { id: 'hard', label: 'Сложновато', icon: Sparkles },
+                    { id: 'hard', label: 'Сложновато', icon: HelpCircle },
                   ] as const
                 ).map((item) => {
                   const ItemIcon = item.icon;
@@ -1275,13 +1273,13 @@ export function InteractiveStepCard({
                       key={item.id}
                       type="button"
                       onClick={() => setConfidence(item.id)}
-                      className={`min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium cursor-pointer ${
                         active
-                          ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                          : 'bg-[#141E22] border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#233339] hover:text-white'
+                          ? 'bg-[#ECEEF0] border-[#ECEEF0] text-[#111214]'
+                          : 'bg-[#141619] border-white/[0.08] text-[#9BA1A8] hover:text-[#ECEEF0] hover:bg-[#202328]'
                       }`}
                     >
-                      <ItemIcon className="w-3.5 h-3.5" />
+                      <ItemIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -1293,7 +1291,7 @@ export function InteractiveStepCard({
       </div>
 
       {/* Bottom Companion & Action Dock */}
-      <div className="bg-[#152024]/95 border border-[#789FA7]/25 rounded-3xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#17191C] border border-white/[0.08] rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Mascot
           mood={
             !checked
@@ -1316,7 +1314,7 @@ export function InteractiveStepCard({
                 type="button"
                 disabled={!canCheck}
                 onClick={handleCheckCurrent}
-                className="min-h-[48px] px-7 py-3 bg-[#DCEEEF] hover:bg-white disabled:bg-[#25343A] disabled:text-[#5B8088] text-[#131A1D] font-bold text-sm rounded-2xl transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                className="h-11 px-6 bg-[#ECEEF0] hover:bg-white disabled:bg-[#202328] disabled:text-[#525760] text-[#111214] font-medium text-sm rounded-lg cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
               >
                 Проверить
               </button>
@@ -1325,10 +1323,10 @@ export function InteractiveStepCard({
             <button
               type="button"
               onClick={() => onComplete(isCorrect)}
-              className="min-h-[48px] flex items-center gap-2 px-7 py-3 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-2xl transition-colors cursor-pointer whitespace-nowrap"
+              className="h-11 inline-flex items-center gap-2 px-6 bg-[#ECEEF0] hover:bg-white text-[#111214] font-medium text-sm rounded-lg cursor-pointer whitespace-nowrap"
             >
               <span>Далее</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>

@@ -13,36 +13,36 @@ export interface ChatThemeConfig {
 }
 
 export const DEFAULT_CHAT_THEME: ChatThemeConfig = {
-  wallpaper: 'waves',
+  wallpaper: 'minimal',
   bubbleShape: 'classic',
   bubbleSurface: 'solid',
-  characterMode: 'tiktok',
+  characterMode: 'avatars',
 };
 
 export const CHAT_WALLPAPERS: { id: ChatWallpaperId; label: string; previewBg: string }[] = [
-  { id: 'waves', label: 'Волны', previewBg: 'linear-gradient(135deg, #121C20 0%, #243A42 55%, #142025 100%)' },
-  { id: 'doodles', label: 'Пайтик-арт', previewBg: 'linear-gradient(135deg, #131E23 0%, #1C2E35 100%)' },
-  { id: 'grid', label: 'Код-сетка', previewBg: 'radial-gradient(rgba(154,192,198,0.34) 1px, #121B1F 1px)' },
-  { id: 'aurora', label: 'Сияние', previewBg: 'radial-gradient(circle at 22% 22%, #355660 0%, #131E22 74%)' },
-  { id: 'minimal', label: 'Графит', previewBg: '#121A1D' },
+  { id: 'minimal', label: 'Графит', previewBg: '#131518' },
+  { id: 'grid', label: 'Сетка', previewBg: 'radial-gradient(rgba(236,238,240,0.22) 1px, #121417 1px)' },
+  { id: 'waves', label: 'Кольца', previewBg: 'linear-gradient(135deg, #131518 0%, #1C2025 100%)' },
+  { id: 'doodles', label: 'Штрихи', previewBg: 'linear-gradient(135deg, #131518 0%, #1A1D22 100%)' },
+  { id: 'aurora', label: 'Оттенок', previewBg: 'linear-gradient(180deg, #1A2326 0%, #131518 100%)' },
 ];
 
 export const BUBBLE_SHAPES: { id: BubbleShapeId; label: string }[] = [
   { id: 'classic', label: 'Классика' },
-  { id: 'pill', label: 'Капля' },
+  { id: 'pill', label: 'Мягкий' },
   { id: 'comic', label: 'Комикс' },
   { id: 'sharp', label: 'Строгий' },
 ];
 
 export const BUBBLE_SURFACES: { id: BubbleSurfaceId; label: string }[] = [
   { id: 'solid', label: 'Матовый' },
-  { id: 'glass', label: 'Глянец' },
+  { id: 'glass', label: 'Контраст' },
   { id: 'outline', label: 'Контур' },
 ];
 
 export const CHARACTER_MODES: { id: ChatCharacterMode; label: string }[] = [
-  { id: 'tiktok', label: 'ТикТок-чат' },
   { id: 'avatars', label: 'Аватарки' },
+  { id: 'tiktok', label: 'Карточки' },
   { id: 'none', label: 'Без иконок' },
 ];
 
@@ -113,8 +113,7 @@ export interface BubbleThemeClasses {
 }
 
 /**
- * Clean, seam-free messenger bubble styles (zero detached SVG tails, 100% opaque fills
- * so chat wallpapers never bleed through message text).
+ * Clean graphite-neutral messenger bubbles with crisp 1px hairlines and zero overlapping shadows.
  */
 export function getBubbleClasses(
   shape: BubbleShapeId,
@@ -122,70 +121,50 @@ export function getBubbleClasses(
 ): BubbleThemeClasses {
   const mascotRadius =
     shape === 'pill'
-      ? 'rounded-[24px] rounded-bl-[6px]'
+      ? 'rounded-2xl rounded-bl-md'
       : shape === 'comic'
-      ? 'rounded-2xl rounded-bl-none'
+      ? 'rounded-xl rounded-bl-none'
       : shape === 'sharp'
-      ? 'rounded-lg border-l-[3px] border-l-[#9AC0C6]'
-      : 'rounded-2xl rounded-bl-[4px]';
+      ? 'rounded-lg border-l-2 border-l-[#79C2C4]'
+      : 'rounded-xl rounded-bl-[4px]';
 
   const studentRadius =
     shape === 'pill'
-      ? 'rounded-[24px] rounded-br-[6px]'
+      ? 'rounded-2xl rounded-br-md'
       : shape === 'comic'
-      ? 'rounded-2xl rounded-br-none'
+      ? 'rounded-xl rounded-br-none'
       : shape === 'sharp'
-      ? 'rounded-lg border-r-[3px] border-r-[#DCEEEF]'
-      : 'rounded-2xl rounded-br-[4px]';
+      ? 'rounded-lg border-r-2 border-r-[#ECEEF0]/40'
+      : 'rounded-xl rounded-br-[4px]';
 
-  const borderW =
-    shape === 'comic'
-      ? 'border-2'
-      : surface === 'outline'
-      ? 'border-[1.5px]'
-      : 'border';
+  const borderW = shape === 'comic' ? 'border-[1.5px]' : 'border';
 
-  const mascotShadow =
-    shape === 'comic'
-      ? surface === 'glass'
-        ? 'shadow-[inset_0_1px_0_rgba(238,247,247,0.2),4px_4px_0_#0A1114]'
-        : 'shadow-[4px_4px_0_#0A1114]'
-      : surface === 'glass'
-      ? 'shadow-[inset_0_1px_0_rgba(238,247,247,0.18),0_10px_24px_-14px_rgba(5,10,12,0.7)]'
-      : 'shadow-[0_8px_20px_-14px_rgba(5,10,12,0.65)]';
-
-  const studentShadow =
-    shape === 'comic'
-      ? surface === 'glass'
-        ? 'shadow-[inset_0_1px_0_rgba(238,247,247,0.24),-4px_4px_0_#0A1114]'
-        : 'shadow-[-4px_4px_0_#0A1114]'
-      : surface === 'glass'
-      ? 'shadow-[inset_0_1px_0_rgba(238,247,247,0.22),0_10px_24px_-14px_rgba(5,10,12,0.7)]'
-      : 'shadow-[0_8px_20px_-14px_rgba(5,10,12,0.65)]';
+  const comicShadow =
+    shape === 'comic' ? 'shadow-[2px_2px_0_#0A0B0D]' : '';
 
   if (surface === 'glass') {
     return {
-      mascotBubble: `${mascotRadius} ${borderW} bg-gradient-to-br from-[#233840] to-[#17252B] border-[#9AC0C6]/50 text-[#EEF7F7] ${mascotShadow}`,
-      studentBubble: `${studentRadius} ${borderW} bg-gradient-to-br from-[#375862] to-[#264048] border-[#DCEEEF]/50 text-[#EEF7F7] ${studentShadow}`,
-      takeawayBubble: `${mascotRadius} ${borderW} bg-gradient-to-br from-[#2C4A54] to-[#1D3138] border-[#DCEEEF]/65 text-white ${mascotShadow}`,
-      analogyBubble: `${mascotRadius} border bg-gradient-to-br from-[#1E323A] to-[#152328] border-[#9AC0C6]/45 text-[#EEF7F7]`,
+      mascotBubble: `${mascotRadius} ${borderW} bg-[#1E2126] border-white/[0.12] text-[#ECEEF0] ${comicShadow}`,
+      studentBubble: `${studentRadius} ${borderW} bg-[#272B31] border-white/[0.16] text-[#ECEEF0] ${comicShadow}`,
+      takeawayBubble: `${mascotRadius} ${borderW} bg-[#1B2225] border-[#79C2C4]/35 text-[#ECEEF0] ${comicShadow}`,
+      analogyBubble: `${mascotRadius} border bg-[#191C20] border-white/[0.10] text-[#ECEEF0]`,
     };
   }
 
   if (surface === 'outline') {
     return {
-      mascotBubble: `${mascotRadius} ${borderW} bg-[#121C20] border-[#8BB0B6]/70 text-[#EEF7F7] ${mascotShadow}`,
-      studentBubble: `${studentRadius} ${borderW} bg-[#18282E] border-[#DCEEEF]/75 text-[#EEF7F7] ${studentShadow}`,
-      takeawayBubble: `${mascotRadius} ${borderW} bg-[#16262C] border-[#EEF7F7]/80 text-white ${mascotShadow}`,
-      analogyBubble: `${mascotRadius} border border-dashed bg-[#131E23] border-[#9AC0C6]/65 text-[#EEF7F7]`,
+      mascotBubble: `${mascotRadius} ${borderW} bg-[#131518] border-white/[0.14] text-[#ECEEF0] ${comicShadow}`,
+      studentBubble: `${studentRadius} ${borderW} bg-[#17191C] border-white/[0.22] text-[#ECEEF0] ${comicShadow}`,
+      takeawayBubble: `${mascotRadius} ${borderW} bg-[#14191C] border-[#79C2C4]/45 text-[#ECEEF0] ${comicShadow}`,
+      analogyBubble: `${mascotRadius} border border-dashed bg-[#131518] border-white/[0.16] text-[#ECEEF0]`,
     };
   }
 
   // solid
   return {
-    mascotBubble: `${mascotRadius} ${borderW} bg-[#1C2B31] border-[#6E959E]/35 text-[#EEF7F7] ${mascotShadow}`,
-    studentBubble: `${studentRadius} ${borderW} bg-[#2B464F] border-[#9AC0C6]/40 text-[#EEF7F7] ${studentShadow}`,
-    takeawayBubble: `${mascotRadius} ${borderW} bg-[#22363E] border-[#BDD9DC]/55 text-white ${mascotShadow}`,
-    analogyBubble: `${mascotRadius} border bg-[#17252B] border-[#789FA7]/40 text-[#DCEEEF]`,
+    mascotBubble: `${mascotRadius} ${borderW} bg-[#1B1E23] border-white/[0.08] text-[#ECEEF0] ${comicShadow}`,
+    studentBubble: `${studentRadius} ${borderW} bg-[#24282F] border-white/[0.10] text-[#ECEEF0] ${comicShadow}`,
+    takeawayBubble: `${mascotRadius} ${borderW} bg-[#1A2124] border-[#79C2C4]/30 text-[#ECEEF0] ${comicShadow}`,
+    analogyBubble: `${mascotRadius} border bg-[#16191D] border-white/[0.08] text-[#D8DDE2]`,
   };
 }

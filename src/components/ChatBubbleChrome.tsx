@@ -17,8 +17,8 @@ export function PaitikChatAvatar({
     <div
       className={
         tiktok
-          ? 'w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#16242A] border-2 border-[#789FA7]/55 shadow-[3px_3px_0_#0A1114] flex items-center justify-center shrink-0 overflow-hidden'
-          : 'w-9 h-9 rounded-full bg-[#16242A] border border-[#789FA7]/45 flex items-center justify-center shrink-0 overflow-hidden'
+          ? 'w-11 h-11 rounded-xl bg-[#17191C] border border-white/[0.12] flex items-center justify-center shrink-0 overflow-hidden'
+          : 'w-9 h-9 rounded-full bg-[#17191C] border border-white/[0.10] flex items-center justify-center shrink-0 overflow-hidden'
       }
       aria-hidden="true"
     >
@@ -126,8 +126,8 @@ export function StudentChatAvatar({ tiktok = false }: { tiktok?: boolean }) {
     <div
       className={
         tiktok
-          ? 'w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#22353C] border-2 border-[#9AC0C6]/50 shadow-[-3px_3px_0_#0A1114] flex items-center justify-center shrink-0 overflow-hidden'
-          : 'w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#22353C] border border-[#9AC0C6]/45 flex items-center justify-center shrink-0 overflow-hidden'
+          ? 'w-11 h-11 rounded-xl bg-[#1B1E22] border border-white/[0.12] flex items-center justify-center shrink-0 overflow-hidden'
+          : 'w-9 h-9 rounded-full bg-[#1B1E22] border border-white/[0.10] flex items-center justify-center shrink-0 overflow-hidden'
       }
       aria-hidden="true"
     >

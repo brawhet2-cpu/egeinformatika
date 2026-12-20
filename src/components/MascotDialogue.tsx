@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
+  Flame,
   HelpCircle,
   Lightbulb,
   Palette,
   Play,
   RotateCcw,
-  Sparkles,
+  ThumbsUp,
 } from 'lucide-react';
 import {
   BUBBLE_SHAPES,
@@ -28,8 +31,14 @@ import {
   StudentChatAvatar,
 } from './ChatBubbleChrome';
 import { MascotSvg } from './Mascot';
+import { EASE_OUT, SPRING_GENTLE, SPRING_SNAPPY, SpotlightCard } from './MotionPrimitives';
 
-const CHAT_EMOJIS = ['🔥', '👍', '💡', '🤯'] as const;
+const CHAT_REACTIONS = [
+  { id: 'fire', label: 'Интересно', icon: Flame },
+  { id: 'like', label: 'Понятно', icon: ThumbsUp },
+  { id: 'idea', label: 'Запомню', icon: Lightbulb },
+] as const;
+
 const TURN_LABELS = ['Идея', 'Разбор', 'Практика', 'Итог'] as const;
 
 interface MascotDialogueProps {
@@ -53,9 +62,9 @@ export function MascotDialogue({
   totalBlocks,
   openingHook,
   studentPrompts = [
-    'А как это устроено подробнее?',
-    'Покажи пример в коде!',
-    'Понятно! Что важно запомнить?',
+    'Как это устроено подробнее?',
+    'Покажи пример в коде',
+    'Что здесь важно запомнить?',
   ],
   mascotReactionOnRun = 'Код выполнился без ошибок — обрати внимание на вывод в консоли.',
   tipPack,
@@ -93,7 +102,7 @@ export function MascotDialogue({
       : turn === 1
       ? block.explanation
       : turn === 2
-      ? 'Попробуй прямо здесь: можешь запустить пример или поменять числа в коде и посмотреть, что получится.'
+      ? 'Попробуй прямо здесь: запусти пример или поменяй числа в коде и посмотри на вывод.'
       : `Главное правило: ${block.takeaway}`;
 
   const isTyping = typedChars < currentMascotText.length;
@@ -158,14 +167,14 @@ export function MascotDialogue({
     wiggleTimerRef.current = window.setTimeout(() => setMascotWiggle(false), 1850);
   };
 
-  const handleToggleEmoji = (msgIdx: number, emoji: string) => {
+  const handleToggleReaction = (msgIdx: number, reactionId: string) => {
     setMsgReactions((prev) => {
-      if (prev[msgIdx] === emoji) {
+      if (prev[msgIdx] === reactionId) {
         const copy = { ...prev };
         delete copy[msgIdx];
         return copy;
       }
-      return { ...prev, [msgIdx]: emoji };
+      return { ...prev, [msgIdx]: reactionId };
     });
     triggerReaction();
   };
@@ -193,28 +202,32 @@ export function MascotDialogue({
     setTypedChars(block.takeaway.length + 40);
   };
 
-  const renderEmojiBar = (msgIdx: number, extraAction?: ReactNode) => {
+  const renderReactionBar = (msgIdx: number, extraAction?: ReactNode) => {
     const chosen = msgReactions[msgIdx];
     return (
-      <div className="flex flex-wrap items-center gap-1.5 pl-1 pt-1">
-        {CHAT_EMOJIS.map((emoji) => {
-          const active = chosen === emoji;
+      <div className="flex flex-wrap items-center gap-1.5 pl-0.5 pt-1">
+        {CHAT_REACTIONS.map((item) => {
+          const ReactionIcon = item.icon;
+          const active = chosen === item.id;
           return (
-            <button
-              key={emoji}
+            <motion.button
+              key={item.id}
               type="button"
-              onClick={() => handleToggleEmoji(msgIdx, emoji)}
+              onClick={() => handleToggleReaction(msgIdx, item.id)}
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_SNAPPY}
               aria-pressed={active}
-              aria-label={`Реакция ${emoji}`}
-              className={`h-7 px-2 rounded-full border text-xs inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              aria-label={item.label}
+              title={item.label}
+              className={`h-7 px-2 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[#2D454D] border-[#BDD9DC]/70 text-[#EEF7F7] reaction-pop'
-                  : 'bg-[#151F23]/90 border-[#789FA7]/25 text-[#9AC0C6] hover:bg-[#223238] hover:border-[#789FA7]/45'
+                  ? 'bg-[#15282C] border-[#67D5CF]/50 text-[#67D5CF]'
+                  : 'bg-[#141A21] border-white/[0.08] text-[#7A8694] hover:text-[#EDF2F5] hover:bg-[#1B232C]'
               }`}
             >
-              <span className="leading-none text-[13px]">{emoji}</span>
-              {active && <span className="font-mono text-[11px] font-bold tabular-nums">1</span>}
-            </button>
+              <ReactionIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
+              {active && <span className="font-mono text-[11px] tabular-nums">1</span>}
+            </motion.button>
           );
         })}
         {extraAction}
@@ -229,23 +242,33 @@ export function MascotDialogue({
     footer?: ReactNode,
     fullWidth = false
   ) => (
-    <div className={`spring-bubble flex items-end gap-3 ${fullWidth ? 'w-full' : 'max-w-[96%]'}`}>
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={SPRING_GENTLE}
+      className={`flex items-end gap-3 ${fullWidth ? 'w-full' : 'max-w-[96%]'}`}
+    >
       {showChars && (
         <div className="shrink-0">
           <PaitikChatAvatar mood={faceMood} tiktok={isTikTok} />
         </div>
       )}
       <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
-        <span className="text-[11px] font-semibold text-[#8BB0B6] pl-1">{label}</span>
+        <span className="text-[11px] font-medium text-[#7A8694] pl-0.5">{label}</span>
         <div className="w-full">{body}</div>
         {footer}
       </div>
-    </div>
+    </motion.div>
   );
 
   const renderStudentRow = (promptText: string) => (
-    <div className="spring-bubble flex items-end justify-end gap-3">
-      <div className={`max-w-[82%] px-4 py-2.5 text-xs sm:text-sm font-semibold ${bubbles.studentBubble}`}>
+    <motion.div
+      initial={{ opacity: 0, y: 8, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.24, ease: EASE_OUT }}
+      className="flex items-end justify-end gap-3"
+    >
+      <div className={`max-w-[82%] px-4 py-2.5 text-xs sm:text-sm font-medium ${bubbles.studentBubble}`}>
         {promptText}
       </div>
       {showChars && (
@@ -253,140 +276,187 @@ export function MascotDialogue({
           <StudentChatAvatar tiktok={isTikTok} />
         </div>
       )}
-    </div>
+    </motion.div>
   );
 
   const codeLineCount = Math.max(3, editableCode.split('\n').length);
   const wallpaperClass = `chat-wp-${theme.wallpaper}`;
 
   return (
-    <div className="spring-enter max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Open Companion Stage (Sticky on Desktop — clean, no redundant mini-message below mascot) */}
+    <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Left Companion Stage — Paitik CRT Monitor Frame */}
       <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-        <div className="relative overflow-hidden bg-gradient-to-b from-[#1B2C32]/90 via-[#152227]/95 to-[#121C20] border border-[#789FA7]/25 rounded-3xl px-4 pt-4 pb-5 glass-panel">
-          <div className="flex flex-col items-center">
-            <div
-              onClick={triggerReaction}
-              className="w-40 h-[168px] sm:w-44 sm:h-[185px] lg:w-full lg:max-w-[264px] lg:h-auto lg:aspect-[360/380] flex items-center justify-center cursor-pointer"
-            >
-              <MascotSvg
-                mood={activeMood}
-                speaking={isTyping}
-                wiggling={mascotWiggle}
-                impulseNonce={impulseNonce}
-                roam
-              />
-            </div>
+        <SpotlightCard className="rounded-2xl overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#181F28] border-b border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-[#7A8694]">
+            <span>Пайтик</span>
+            <span className="tabular-nums">Этап {turn + 1} / 4</span>
+          </div>
+          <div className="crt-stage px-4 pt-4 pb-5">
+            <div className="flex flex-col items-center">
+              <div
+                onClick={triggerReaction}
+                className="w-40 h-[168px] sm:w-44 sm:h-[185px] lg:w-full lg:max-w-[260px] lg:h-auto lg:aspect-[360/380] flex items-center justify-center cursor-pointer"
+              >
+                <MascotSvg
+                  mood={activeMood}
+                  speaking={isTyping}
+                  wiggling={mascotWiggle}
+                  impulseNonce={impulseNonce}
+                  roam
+                />
+              </div>
 
-            {/* Clean quiet step tracker inside the companion panel instead of a duplicate mini speech bubble */}
-            <div className="w-full pt-3 mt-1 border-t border-[#789FA7]/15 grid grid-cols-4 gap-1.5">
-              {TURN_LABELS.map((label, idx) => {
-                const reached = idx <= turn;
-                const current = idx === turn;
-                return (
-                  <div key={label} className="text-center space-y-1.5">
-                    <div
-                      className={`h-1 rounded-full transition-colors ${
-                        current ? 'bg-[#EEF7F7]' : reached ? 'bg-[#789FA7]' : 'bg-[#223238]'
-                      }`}
-                    />
-                    <div
-                      className={`text-[10px] font-semibold tracking-tight transition-colors ${
-                        current ? 'text-[#EEF7F7]' : reached ? 'text-[#9AC0C6]' : 'text-[#54757D]'
-                      }`}
+              <div className="w-full pt-3.5 mt-1 border-t border-white/[0.08] grid grid-cols-4 gap-1.5">
+                {TURN_LABELS.map((label, idx) => {
+                  const reached = idx <= turn;
+                  const current = idx === turn;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        if (idx > turn) {
+                          setTurn(idx);
+                        }
+                      }}
+                      className="text-center space-y-1.5 cursor-pointer group"
                     >
-                      {label}
-                    </div>
-                  </div>
-                );
-              })}
+                      <div
+                        className={`h-1 rounded-full transition-colors ${
+                          current
+                            ? 'bg-[#EDF2F5]'
+                            : reached
+                            ? 'bg-[#67D5CF]'
+                            : 'bg-[#1B232C] group-hover:bg-[#2A3543]'
+                        }`}
+                      />
+                      <div
+                        className={`text-[11px] transition-colors ${
+                          current
+                            ? 'text-[#EDF2F5] font-medium'
+                            : reached
+                            ? 'text-[#97A3B0]'
+                            : 'text-[#525C68] group-hover:text-[#97A3B0]'
+                        }`}
+                      >
+                        {label}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Helpful Lesson Tools on Desktop Sidebar */}
         {tipPack && (
-          <div className="hidden lg:block bg-[#152024] border border-[#789FA7]/22 rounded-3xl p-4 space-y-2.5">
-            <div className="text-xs font-semibold text-[#9AC0C6] px-1">Полезно по теме</div>
+          <div className="hidden lg:block surface-card rounded-2xl p-4 space-y-2">
+            <div className="text-xs text-[#97A3B0] px-1">Полезно по теме</div>
 
             <button
               type="button"
               onClick={() => setShowLifehack((v) => !v)}
-              className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
+              className={`w-full h-10 flex items-center justify-between gap-2 px-3 rounded-lg border text-left text-xs font-medium cursor-pointer transition-colors ${
                 showLifehack
-                  ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                  : 'bg-[#1C2A2F] border-[#789FA7]/25 text-[#EEF7F7] hover:bg-[#24363D]'
+                  ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                  : 'bg-[#181F28] border-white/[0.08] text-[#EDF2F5] hover:bg-[#1F2833]'
               }`}
             >
               <span className="inline-flex items-center gap-2 min-w-0">
-                <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                <Lightbulb className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span className="truncate">{tipPack.lifehackTitle}</span>
               </span>
-              <span className="text-[11px] opacity-75 shrink-0">
+              <span className="text-[11px] opacity-70 shrink-0">
                 {showLifehack ? 'Скрыть' : 'Открыть'}
               </span>
             </button>
 
-            {showLifehack && (
-              <div className="spring-pop bg-[#111A1E] border border-[#9AC0C6]/25 rounded-2xl p-3.5 space-y-2 text-xs text-[#DCEEEF]">
-                <p className="leading-relaxed text-[#C4DFE2]">{tipPack.lifehack}</p>
-                <div className="bg-[#0B1114] border border-[#5B8088]/30 rounded-xl px-3 py-2 font-mono text-[11px] text-[#EEF7F7] overflow-x-auto">
-                  {tipPack.quickFormula}
-                </div>
-              </div>
-            )}
+            <AnimatePresence>
+              {showLifehack && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="overflow-hidden"
+                >
+                  <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl p-3.5 space-y-2 text-xs text-[#D8E1E8]">
+                    <p className="leading-relaxed text-[#97A3B0]">{tipPack.lifehack}</p>
+                    <div className="bg-[#090C10] border border-white/[0.08] rounded-lg px-3 py-2 font-mono text-[11px] text-[#EDF2F5] overflow-x-auto">
+                      {tipPack.quickFormula}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <button
               type="button"
               onClick={() => setShowPitfall((v) => !v)}
-              className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
+              className={`w-full h-10 flex items-center justify-between gap-2 px-3 rounded-lg border text-left text-xs font-medium cursor-pointer transition-colors ${
                 showPitfall
-                  ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                  : 'bg-[#1C2A2F] border-[#789FA7]/25 text-[#BDD9DC] hover:bg-[#24363D]'
+                  ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                  : 'bg-[#181F28] border-white/[0.08] text-[#EDF2F5] hover:bg-[#1F2833]'
               }`}
             >
               <span className="inline-flex items-center gap-2">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span>Частая ошибка</span>
               </span>
-              <span className="text-[11px] opacity-75 shrink-0">
+              <span className="text-[11px] opacity-70 shrink-0">
                 {showPitfall ? 'Скрыть' : 'Открыть'}
               </span>
             </button>
 
-            {showPitfall && (
-              <div className="spring-pop bg-[#111A1E] border border-[#789FA7]/25 rounded-2xl p-3.5 text-xs text-[#DCEEEF] leading-relaxed">
-                {tipPack.pitfall}
-              </div>
-            )}
+            <AnimatePresence>
+              {showPitfall && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="overflow-hidden"
+                >
+                  <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl p-3.5 text-xs text-[#D8E1E8] leading-relaxed">
+                    {tipPack.pitfall}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </aside>
 
       {/* Right Main Editorial Lesson Dialogue */}
-      <div className="lg:col-span-8 bg-[#152024] border border-[#789FA7]/28 rounded-3xl overflow-hidden glass-panel">
-        {/* Streamlined Editorial Header + Persistent Chat Appearance Button */}
-        <div className="px-5 sm:px-7 py-5 border-b border-[#789FA7]/20 bg-[#19262B]">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AC0C6] mb-1.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="font-semibold text-[#BDD9DC]">
-                Теория · {blockIndex + 1} из {totalBlocks}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{lessonTitle}</span>
+      <div className="lg:col-span-8 surface-card rounded-2xl overflow-hidden">
+        {/* Header — starts directly with H1 */}
+        <div className="px-5 sm:px-7 py-5 border-b border-white/[0.08] bg-[#181F28]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#EDF2F5] leading-snug">
+                {block.title}
+              </h1>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#97A3B0]">
+                <span className="font-mono text-[#67D5CF] tabular-nums">
+                  Теория · {blockIndex + 1} / {totalBlocks}
+                </span>
+                <span aria-hidden="true" className="text-[#525C68]">·</span>
+                <span className="truncate">{lessonTitle}</span>
+              </div>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowThemePanel((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                className={`h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
                   showThemePanel
-                    ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                    : 'bg-[#141E22] border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#223238] hover:text-white'
+                    ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                    : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5] hover:bg-[#1B232C]'
                 }`}
               >
-                <Palette className="w-3.5 h-3.5" />
+                <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Оформление</span>
               </button>
 
@@ -394,144 +464,146 @@ export function MascotDialogue({
                 <button
                   type="button"
                   onClick={handleRevealAll}
-                  className="text-[#DCEEEF] hover:text-white underline underline-offset-2 font-medium cursor-pointer"
+                  className="text-xs text-[#97A3B0] hover:text-[#EDF2F5] underline underline-offset-4 cursor-pointer"
                 >
                   Показать сразу
                 </button>
               )}
             </div>
           </div>
-
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
-            {block.title}
-          </h1>
         </div>
 
-        {/* Full Chat Theme Customizer: Wallpapers + Bubble Shapes + Surfaces + TikTok Characters */}
-        {showThemePanel && (
-          <div className="spring-pop px-6 sm:px-8 py-4 bg-[#141E22] border-b border-[#789FA7]/25 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#EEF7F7]">
-                Тема чата · сохраняется для всех уроков
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowThemePanel(false)}
-                className="text-xs font-semibold text-[#9AC0C6] hover:text-white cursor-pointer"
-              >
-                Готово
-              </button>
-            </div>
+        {/* Chat Appearance Customizer */}
+        <AnimatePresence>
+          {showThemePanel && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.24, ease: EASE_OUT }}
+              className="overflow-hidden bg-[#10151B] border-b border-white/[0.08]"
+            >
+              <div className="px-5 sm:px-7 py-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#EDF2F5]">
+                    Тема чата · сохраняется для всех уроков
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowThemePanel(false)}
+                    className="text-xs text-[#97A3B0] hover:text-[#EDF2F5] cursor-pointer"
+                  >
+                    Готово
+                  </button>
+                </div>
 
-            {/* Wallpapers */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[#9AC0C6]">Обои чата</div>
-              <div className="flex flex-wrap gap-2">
-                {CHAT_WALLPAPERS.map((wp) => {
-                  const active = theme.wallpaper === wp.id;
-                  return (
-                    <button
-                      key={wp.id}
-                      type="button"
-                      onClick={() => updateTheme({ wallpaper: wp.id })}
-                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#273C44] border-[#DCEEEF] text-white'
-                          : 'bg-[#19252A] border-[#789FA7]/25 text-[#BDD9DC] hover:bg-[#223238]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="w-4 h-4 rounded border border-[#9AC0C6]/45 shrink-0"
-                        style={{
-                          background: wp.previewBg,
-                          backgroundSize: wp.id === 'grid' ? '7px 7px' : 'cover',
-                        }}
-                      />
-                      <span>{wp.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] text-[#97A3B0]">Фон чата</div>
+                  <div className="flex flex-wrap gap-2">
+                    {CHAT_WALLPAPERS.map((wp) => {
+                      const active = theme.wallpaper === wp.id;
+                      return (
+                        <button
+                          key={wp.id}
+                          type="button"
+                          onClick={() => updateTheme({ wallpaper: wp.id })}
+                          className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#1B232C] border-[#67D5CF] text-[#EDF2F5]'
+                              : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5]'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="w-3.5 h-3.5 rounded border border-white/[0.18] shrink-0"
+                            style={{
+                              background: wp.previewBg,
+                              backgroundSize: wp.id === 'grid' ? '7px 7px' : 'cover',
+                            }}
+                          />
+                          <span>{wp.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* Bubble Shape */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#9AC0C6]">Форма пузырей</div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {BUBBLE_SHAPES.map((sh) => {
-                    const active = theme.bubbleShape === sh.id;
-                    return (
-                      <button
-                        key={sh.id}
-                        type="button"
-                        onClick={() => updateTheme({ bubbleShape: sh.id })}
-                        className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                            : 'bg-[#19252A] border-[#789FA7]/25 text-[#BDD9DC] hover:bg-[#223238]'
-                        }`}
-                      >
-                        {sh.label}
-                      </button>
-                    );
-                  })}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[#97A3B0]">Форма пузырей</div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {BUBBLE_SHAPES.map((sh) => {
+                        const active = theme.bubbleShape === sh.id;
+                        return (
+                          <button
+                            key={sh.id}
+                            type="button"
+                            onClick={() => updateTheme({ bubbleShape: sh.id })}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                                : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5]'
+                            }`}
+                          >
+                            {sh.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[#97A3B0]">Фактура</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {BUBBLE_SURFACES.map((sf) => {
+                        const active = theme.bubbleSurface === sf.id;
+                        return (
+                          <button
+                            key={sf.id}
+                            type="button"
+                            onClick={() => updateTheme({ bubbleSurface: sf.id })}
+                            className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
+                              active
+                                ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                                : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5]'
+                            }`}
+                          >
+                            {sf.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[#97A3B0]">Аватары в чате</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CHARACTER_MODES.map((cm) => {
+                        const active = theme.characterMode === cm.id;
+                        return (
+                          <button
+                            key={cm.id}
+                            type="button"
+                            onClick={() => updateTheme({ characterMode: cm.id })}
+                            className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
+                              active
+                                ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                                : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5]'
+                            }`}
+                          >
+                            {cm.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-              {/* Surface Style */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#9AC0C6]">Фактура</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {BUBBLE_SURFACES.map((sf) => {
-                    const active = theme.bubbleSurface === sf.id;
-                    return (
-                      <button
-                        key={sf.id}
-                        type="button"
-                        onClick={() => updateTheme({ bubbleSurface: sf.id })}
-                        className={`flex-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                          active
-                            ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                            : 'bg-[#19252A] border-[#789FA7]/25 text-[#BDD9DC] hover:bg-[#223238]'
-                        }`}
-                      >
-                        {sf.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* TikTok / Avatar Character Mode */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#9AC0C6]">Персонажи в чате</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {CHARACTER_MODES.map((cm) => {
-                    const active = theme.characterMode === cm.id;
-                    return (
-                      <button
-                        key={cm.id}
-                        type="button"
-                        onClick={() => updateTheme({ characterMode: cm.id })}
-                        className={`flex-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                          active
-                            ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                            : 'bg-[#19252A] border-[#789FA7]/25 text-[#BDD9DC] hover:bg-[#223238]'
-                        }`}
-                      >
-                        {cm.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Spacious Dialogue Thread with Custom Wallpaper, Shape, Surface & TikTok Characters */}
+        {/* Dialogue Thread */}
         <div className={`p-5 sm:p-7 space-y-5 ${wallpaperClass}`}>
           {/* Turn 0 */}
           {renderMascotRow(
@@ -543,13 +615,13 @@ export function MascotDialogue({
             >
               {turn === 0 ? hookText.slice(0, typedChars) : hookText}
               {turn === 0 && isTyping && (
-                <span className="inline-block w-1.5 h-4 bg-[#BDD9DC] ml-1 align-middle" />
+                <span className="inline-block w-1.5 h-4 bg-[#67D5CF] ml-1 align-middle" />
               )}
             </div>,
-            (turn > 0 || !isTyping) && renderEmojiBar(0)
+            (turn > 0 || !isTyping) && renderReactionBar(0)
           )}
 
-          {/* Turn 1: Explanation + Visual Steps + Emoji Reactions + "Простыми словами" */}
+          {/* Turn 1 */}
           {turn >= 1 && (
             <>
               {renderStudentRow(studentPrompts[0])}
@@ -564,21 +636,19 @@ export function MascotDialogue({
                   <p>
                     {turn === 1 ? block.explanation.slice(0, typedChars) : block.explanation}
                     {turn === 1 && isTyping && (
-                      <span className="inline-block w-1.5 h-4 bg-[#BDD9DC] ml-1 align-middle" />
+                      <span className="inline-block w-1.5 h-4 bg-[#67D5CF] ml-1 align-middle" />
                     )}
                   </p>
 
                   {block.visualSteps && block.visualSteps.length > 0 && (turn > 1 || !isTyping) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 pt-4 border-t border-[#789FA7]/20">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 pt-4 border-t border-white/[0.08]">
                       {block.visualSteps.map((vs, idx) => (
                         <div
                           key={idx}
-                          className="bg-[#111A1E]/90 border border-[#789FA7]/25 rounded-xl px-3.5 py-2.5"
+                          className="bg-[#0F151B] border border-white/[0.08] rounded-xl px-3.5 py-2.5"
                         >
-                          <div className="text-[11px] font-semibold text-[#9AC0C6] mb-1">
-                            {vs.label}
-                          </div>
-                          <div className="font-mono text-xs sm:text-sm text-[#EEF7F7] font-medium break-words">
+                          <div className="text-[11px] text-[#97A3B0] mb-1">{vs.label}</div>
+                          <div className="font-mono text-xs sm:text-sm text-[#EDF2F5] break-words">
                             {vs.value}
                           </div>
                         </div>
@@ -588,7 +658,7 @@ export function MascotDialogue({
                 </div>,
                 <div className="w-full space-y-2">
                   {(turn > 1 || !isTyping) &&
-                    renderEmojiBar(
+                    renderReactionBar(
                       1,
                       tipPack && (
                         <button
@@ -597,26 +667,32 @@ export function MascotDialogue({
                             setShowSimpleAnalogy((v) => !v);
                             triggerReaction();
                           }}
-                          className={`h-7 inline-flex items-center gap-1.5 px-2.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ml-1 ${
+                          className={`h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-medium cursor-pointer ml-1 transition-colors ${
                             showSimpleAnalogy
-                              ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                              : 'bg-[#151F23]/90 border-[#789FA7]/30 text-[#BDD9DC] hover:bg-[#223238] hover:text-white'
+                              ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                              : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5] hover:bg-[#1B232C]'
                           }`}
                         >
-                          <HelpCircle className="w-3.5 h-3.5" />
+                          <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
                           <span>Простыми словами</span>
                         </button>
                       )
                     )}
 
-                  {showSimpleAnalogy && tipPack && (
-                    <div
-                      className={`spring-pop px-4 py-3 text-xs sm:text-sm leading-relaxed w-full ${bubbles.analogyBubble}`}
-                    >
-                      <span className="font-bold text-[#BDD9DC] mr-1.5">Простыми словами:</span>
-                      {tipPack.simpleAnalogy}
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {showSimpleAnalogy && tipPack && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.22, ease: EASE_OUT }}
+                        className={`px-4 py-3 text-xs sm:text-sm leading-relaxed w-full ${bubbles.analogyBubble}`}
+                      >
+                        <span className="font-medium text-[#67D5CF] mr-1.5">Простыми словами:</span>
+                        {tipPack.simpleAnalogy}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>,
                 true
               )}
@@ -632,15 +708,15 @@ export function MascotDialogue({
                 'code',
                 'Пайтик',
                 <div className={`p-4 sm:p-5 w-full space-y-3.5 ${bubbles.mascotBubble}`}>
-                  <p className="text-sm leading-relaxed opacity-95">
+                  <p className="text-sm leading-relaxed text-[#D8E1E8]">
                     {turn === 2
                       ? currentMascotText.slice(0, typedChars)
-                      : 'Попробуй прямо здесь: можешь запустить пример или поменять числа в коде и посмотреть, что получится.'}
+                      : 'Попробуй прямо здесь: запусти пример или поменяй числа в коде и посмотри на вывод.'}
                   </p>
 
-                  <div className="bg-[#0C1215] rounded-2xl overflow-hidden border border-[#5B8088]/45">
-                    <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#5B8088]/25 bg-[#131C20]">
-                      <span className="font-mono text-xs text-[#9AC0C6]">
+                  <div className="bg-[#090C10] rounded-xl overflow-hidden border border-white/[0.08]">
+                    <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-white/[0.08] bg-[#10151B]">
+                      <span className="font-mono text-xs text-[#97A3B0]">
                         example.py{hasEditedCode ? ' · изменено' : ''}
                       </span>
                       <div className="flex items-center gap-2">
@@ -652,18 +728,18 @@ export function MascotDialogue({
                               setHasEditedCode(false);
                               setSnippetOut(null);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[#9AC0C6] hover:text-white text-xs font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[#97A3B0] hover:text-[#EDF2F5] text-xs cursor-pointer"
                           >
-                            <RotateCcw className="w-3 h-3" />
+                            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                             <span>Сбросить</span>
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={handleRunSnippet}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#DCEEEF] hover:bg-white text-[#131A1D] text-xs font-bold transition-colors cursor-pointer"
+                          className="btn-tactile h-7 inline-flex items-center gap-1.5 px-3 rounded-md bg-[#EDF2F5] hover:bg-white text-[#0E1217] text-xs font-medium cursor-pointer"
                         >
-                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <Play className="w-3 h-3 fill-current" strokeWidth={1.5} />
                           <span>Запустить</span>
                         </button>
                       </div>
@@ -672,7 +748,7 @@ export function MascotDialogue({
                     <div className="flex">
                       <div
                         aria-hidden="true"
-                        className="py-3.5 px-3 text-right select-none font-mono text-xs text-[#46646C] leading-6 bg-[#090F12] border-r border-[#5B8088]/20 tabular-nums"
+                        className="py-3.5 px-3 text-right select-none font-mono text-xs text-[#525C68] leading-6 bg-[#070A0D] border-r border-white/[0.06] tabular-nums"
                       >
                         {Array.from({ length: codeLineCount }, (_, i) => (
                           <div key={i}>{i + 1}</div>
@@ -689,44 +765,62 @@ export function MascotDialogue({
                         autoCapitalize="off"
                         autoCorrect="off"
                         aria-label="Интерактивный пример кода Python"
-                        className="code-input flex-1 w-full bg-transparent text-[#EEF7F7] p-3.5 text-xs sm:text-sm leading-6 resize-none focus:outline-none"
+                        className="code-input flex-1 w-full bg-transparent text-[#EDF2F5] p-3.5 text-xs sm:text-sm leading-6 resize-none focus:outline-none"
                       />
                     </div>
 
-                    {snippetOut && (
-                      <div className="border-t border-[#5B8088]/25 bg-[#090E11] px-4 py-3 font-mono text-xs">
-                        <div className="text-[#789FA7] mb-1">Вывод:</div>
-                        <div
-                          className={
-                            snippetOut.err
-                              ? 'text-rose-300'
-                              : 'text-emerald-300 whitespace-pre-wrap'
-                          }
+                    <AnimatePresence>
+                      {snippetOut && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2, ease: EASE_OUT }}
+                          className="overflow-hidden border-t border-white/[0.08] bg-[#070A0D]"
                         >
-                          {snippetOut.err || snippetOut.out || '(пусто)'}
-                        </div>
-                      </div>
-                    )}
+                          <div className="px-4 py-3 font-mono text-xs">
+                            <div className="text-[#7A8694] mb-1">Вывод</div>
+                            <div
+                              className={
+                                snippetOut.err
+                                  ? 'text-[#F06469]'
+                                  : 'text-[#4CC38A] whitespace-pre-wrap'
+                              }
+                            >
+                              {snippetOut.err || snippetOut.out || '(пусто)'}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
-                  {snippetOut && !snippetOut.err && (
-                    <div className="spring-pop flex items-start gap-2.5 text-xs sm:text-sm text-emerald-200 bg-emerald-950/45 border border-emerald-400/35 rounded-xl px-4 py-2.5">
-                      <Sparkles className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-                      <span>
-                        {hasEditedCode
-                          ? 'Круто, что поэкспериментировал с кодом! Свои пробы запоминаются лучше всего.'
-                          : mascotReactionOnRun}
-                      </span>
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {snippetOut && !snippetOut.err && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.22, ease: EASE_OUT }}
+                        className="flex items-start gap-2 text-xs sm:text-sm text-[#D8F3E5] bg-[#12241D] border border-[#4CC38A]/30 rounded-xl px-4 py-2.5"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-[#4CC38A] shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <span>
+                          {hasEditedCode
+                            ? 'Отлично, что проверил свой вариант кода — собственные пробы запоминаются лучше.'
+                            : mascotReactionOnRun}
+                        </span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>,
-                (turn > 2 || !isTyping) && renderEmojiBar(2),
+                (turn > 2 || !isTyping) && renderReactionBar(2),
                 true
               )}
             </>
           )}
 
-          {/* Turn 3: Sculptural Key Takeaway Card */}
+          {/* Turn 3: Key Takeaway */}
           {turn >= 3 && (
             <>
               {renderStudentRow(studentPrompts[2])}
@@ -735,12 +829,12 @@ export function MascotDialogue({
                 'proud',
                 'Пайтик · Главное',
                 <div
-                  className={`px-5 py-4 text-sm sm:text-[15px] font-medium leading-relaxed w-full ${bubbles.takeawayBubble}`}
+                  className={`px-5 py-4 text-sm sm:text-[15px] leading-relaxed w-full ${bubbles.takeawayBubble}`}
                 >
                   {`Главное правило: ${block.takeaway}`.slice(0, typedChars)}
                 </div>,
                 <div className="w-full space-y-2.5">
-                  {!isTyping && renderEmojiBar(3)}
+                  {!isTyping && renderReactionBar(3)}
 
                   {/* Mobile-only Lifehack & Pitfall toggles */}
                   {tipPack && (
@@ -749,43 +843,43 @@ export function MascotDialogue({
                         <button
                           type="button"
                           onClick={() => setShowLifehack((v) => !v)}
-                          className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium cursor-pointer ${
                             showLifehack
-                              ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                              : 'bg-[#1B282D] border-[#789FA7]/35 text-[#DCEEEF] hover:bg-[#26383E]'
+                              ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                              : 'bg-[#141A21] border-white/[0.08] text-[#EDF2F5] hover:bg-[#1B232C]'
                           }`}
                         >
-                          <Lightbulb className="w-3.5 h-3.5" />
-                          <span>Лайфхак: {tipPack.lifehackTitle}</span>
+                          <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>{tipPack.lifehackTitle}</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setShowPitfall((v) => !v)}
-                          className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium cursor-pointer ${
                             showPitfall
-                              ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                              : 'bg-[#1B282D] border-[#789FA7]/35 text-[#BDD9DC] hover:bg-[#26383E]'
+                              ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                              : 'bg-[#141A21] border-white/[0.08] text-[#97A3B0] hover:text-[#EDF2F5] hover:bg-[#1B232C]'
                           }`}
                         >
-                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.5} />
                           <span>Частая ошибка</span>
                         </button>
                       </div>
 
                       {showLifehack && (
-                        <div className="bg-[#1C2C32] border border-[#9AC0C6]/40 rounded-2xl p-4 space-y-2 text-xs sm:text-sm text-[#EEF7F7]">
-                          <div className="font-bold text-[#DCEEEF]">{tipPack.lifehackTitle}</div>
-                          <p className="text-[#C4DFE2] leading-relaxed">{tipPack.lifehack}</p>
-                          <div className="bg-[#0F1619] border border-[#5B8088]/35 rounded-xl px-3 py-2 font-mono text-xs text-[#EEF7F7] overflow-x-auto">
+                        <div className="bg-[#141A21] border border-white/[0.08] rounded-xl p-4 space-y-2 text-xs sm:text-sm text-[#EDF2F5]">
+                          <div className="font-medium text-[#67D5CF]">{tipPack.lifehackTitle}</div>
+                          <p className="text-[#97A3B0] leading-relaxed">{tipPack.lifehack}</p>
+                          <div className="bg-[#090C10] border border-white/[0.08] rounded-lg px-3 py-2 font-mono text-xs text-[#EDF2F5] overflow-x-auto">
                             {tipPack.quickFormula}
                           </div>
                         </div>
                       )}
 
                       {showPitfall && (
-                        <div className="bg-[#1A252A] border border-[#789FA7]/40 rounded-2xl p-4 text-xs sm:text-sm text-[#DCEEEF] leading-relaxed">
-                          <span className="font-bold text-[#EEF7F7]">На что обратить внимание: </span>
+                        <div className="bg-[#141A21] border border-white/[0.08] rounded-xl p-4 text-xs sm:text-sm text-[#D8E1E8] leading-relaxed">
+                          <span className="font-medium text-[#EDF2F5]">На что обратить внимание: </span>
                           {tipPack.pitfall}
                         </div>
                       )}
@@ -800,20 +894,20 @@ export function MascotDialogue({
           <div ref={bottomRef} />
         </div>
 
-        {/* Clean Action Bar */}
-        <div className="px-5 sm:px-7 py-4 bg-[#162024] border-t border-[#789FA7]/20 flex flex-wrap items-center justify-between gap-3">
+        {/* Action Bar */}
+        <div className="px-5 sm:px-7 py-4 bg-[#10151B] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           {canGoPrev && onPrev ? (
             <button
               type="button"
               onClick={onPrev}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#BDD9DC] bg-[#1D2A2F] hover:bg-[#27383F] border border-[#789FA7]/30 rounded-xl transition-colors cursor-pointer"
+              className="h-10 inline-flex items-center gap-1.5 px-4 text-xs sm:text-sm font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
               <span>Назад</span>
             </button>
           ) : (
-            <div className="text-xs text-[#8BB0B6] font-medium tabular-nums">
-              Этап {turn + 1} из 4
+            <div className="text-xs text-[#97A3B0] font-mono tabular-nums">
+              Этап {turn + 1} / 4
             </div>
           )}
 
@@ -821,19 +915,19 @@ export function MascotDialogue({
             <button
               type="button"
               onClick={handleAdvanceTurn}
-              className="min-h-[46px] inline-flex items-center gap-2 px-5 py-2.5 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-xs sm:text-sm rounded-xl transition-colors cursor-pointer"
+              className="btn-tactile h-10 inline-flex items-center gap-2 px-5 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-xs sm:text-sm rounded-lg cursor-pointer"
             >
               <span>{isTyping ? 'Далее' : studentPrompts[turn]}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           ) : (
             <button
               type="button"
               onClick={onContinue}
-              className="min-h-[46px] inline-flex items-center gap-2 px-6 py-2.5 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-xs sm:text-sm rounded-xl transition-colors cursor-pointer"
+              className="btn-tactile h-10 inline-flex items-center gap-2 px-6 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-xs sm:text-sm rounded-lg cursor-pointer"
             >
               <span>Далее</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>

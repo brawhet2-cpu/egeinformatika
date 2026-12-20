@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Award, BookOpen, CheckCircle2, Code2, Map, User, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AccountModal } from './components/AccountModal';
 import { AchievementsView } from './components/AchievementsView';
 import { AuthGate } from './components/AuthGate';
@@ -7,9 +8,9 @@ import { CodeTrainerHub } from './components/CodeTrainerHub';
 import { LearningPath } from './components/LearningPath';
 import { LessonPlayer } from './components/LessonPlayer';
 import { ModuleExamPlayer } from './components/ModuleExamPlayer';
+import { AnimatedNumber, EASE_OUT, SPRING_SNAPPY } from './components/MotionPrimitives';
 import { PlacementTest } from './components/PlacementTest';
 import { TheoryLibrary } from './components/TheoryLibrary';
-import { VectorBackdrop } from './components/VectorShapes';
 import { MODULE_EXAMS } from './data/moduleExams';
 import {
   applyPlacementResult,
@@ -232,82 +233,90 @@ export default function App() {
 
   if (!currentAccount) {
     return (
-      <AuthGate
-        db={db}
-        onLogin={handleLogin}
-        onImportJson={handleImportJson}
-      />
+      <MotionConfig reducedMotion="user">
+        <AuthGate
+          db={db}
+          onLogin={handleLogin}
+          onImportJson={handleImportJson}
+        />
+      </MotionConfig>
     );
   }
 
   if (!currentAccount.placementCompleted || retakingPlacement) {
     return (
-      <PlacementTest
-        studentName={currentAccount.name}
-        onFinish={handlePlacementFinish}
-        onSkipToBeginner={handleSkipPlacement}
-      />
+      <MotionConfig reducedMotion="user">
+        <PlacementTest
+          studentName={currentAccount.name}
+          onFinish={handlePlacementFinish}
+          onSkipToBeginner={handleSkipPlacement}
+        />
+      </MotionConfig>
     );
   }
 
   if (activeLesson) {
     return (
-      <LessonPlayer
-        lesson={activeLesson}
-        savedCode={currentAccount.savedCode[activeLesson.challenge.id]}
-        onSaveCode={handleSaveCode}
-        onComplete={(accuracy, xpEarned) => {
-          const { updated, newlyUnlockedBadges } = recordLessonCompletion(
-            currentAccount,
-            activeLesson.id,
-            accuracy,
-            xpEarned,
-            activeLesson.challenge.id
-          );
-          commitDb((prev) => ({
-            ...prev,
-            updatedAt: new Date().toISOString(),
-            accounts: {
-              ...prev.accounts,
-              [updated.accessCode]: updated,
-            },
-          }));
-          return newlyUnlockedBadges;
-        }}
-        onExit={() => setActiveLesson(null)}
-      />
+      <MotionConfig reducedMotion="user">
+        <LessonPlayer
+          lesson={activeLesson}
+          savedCode={currentAccount.savedCode[activeLesson.challenge.id]}
+          onSaveCode={handleSaveCode}
+          onComplete={(accuracy, xpEarned) => {
+            const { updated, newlyUnlockedBadges } = recordLessonCompletion(
+              currentAccount,
+              activeLesson.id,
+              accuracy,
+              xpEarned,
+              activeLesson.challenge.id
+            );
+            commitDb((prev) => ({
+              ...prev,
+              updatedAt: new Date().toISOString(),
+              accounts: {
+                ...prev.accounts,
+                [updated.accessCode]: updated,
+              },
+            }));
+            return newlyUnlockedBadges;
+          }}
+          onExit={() => setActiveLesson(null)}
+        />
+      </MotionConfig>
     );
   }
 
   if (activeExamModule && MODULE_EXAMS[activeExamModule.id]) {
     const exam = MODULE_EXAMS[activeExamModule.id];
     return (
-      <ModuleExamPlayer
-        exam={exam}
-        moduleTitle={`${activeExamModule.order}. ${activeExamModule.title}`}
-        savedCode={currentAccount.savedCode}
-        onSaveCode={handleSaveCode}
-        onFinish={(score, total, passed) => {
-          const { updated, newlyUnlockedBadges } = recordModuleExamResult(
-            currentAccount,
-            activeExamModule.id,
-            score,
-            total,
-            passed,
-            exam.xpReward
-          );
-          commitDb((prev) => ({
-            ...prev,
-            updatedAt: new Date().toISOString(),
-            accounts: {
-              ...prev.accounts,
-              [updated.accessCode]: updated,
-            },
-          }));
-          return newlyUnlockedBadges;
-        }}
-        onExit={() => setActiveExamModule(null)}
-      />
+      <MotionConfig reducedMotion="user">
+        <ModuleExamPlayer
+          exam={exam}
+          moduleTitle={`${activeExamModule.order}. ${activeExamModule.title}`}
+          savedCode={currentAccount.savedCode}
+          onSaveCode={handleSaveCode}
+          onFinish={(score, total, passed) => {
+            const { updated, newlyUnlockedBadges } = recordModuleExamResult(
+              currentAccount,
+              activeExamModule.id,
+              score,
+              total,
+              passed,
+              exam.xpReward
+            );
+            commitDb((prev) => ({
+              ...prev,
+              updatedAt: new Date().toISOString(),
+              accounts: {
+                ...prev.accounts,
+                [updated.accessCode]: updated,
+              },
+            }));
+            return newlyUnlockedBadges;
+          }}
+          onExit={() => setActiveExamModule(null)}
+        />
+      </MotionConfig>
     );
   }
 
@@ -319,147 +328,195 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen app-canvas relative flex flex-col pb-16 md:pb-0">
-      <VectorBackdrop />
-
-      {/* Solid Deep Petrol-Slate Top Bar (no expensive backdrop-blur) */}
-      <header className="sticky top-0 z-30 bg-[#12191C]/98 text-[#EEF7F7] border-b border-[#789FA7]/25 shadow-lg shadow-black/25">
-        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-8">
-          <button
-            type="button"
-            onClick={() => setActiveTab('path')}
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Питон<span className="text-[#9AC0C6]">ЕГЭ</span>
-          </button>
-
-          <nav className="hidden md:flex items-center gap-7" aria-label="Основная навигация">
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`relative py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active ? 'text-[#EEF7F7]' : 'text-[#8BB0B6] hover:text-[#DCEEEF]'
-                  }`}
-                >
-                  {item.label}
-                  {active && (
-                    <span className="spring-pop absolute left-0 right-0 -bottom-[17px] h-[3px] bg-gradient-to-r from-[#5B8088] via-[#BDD9DC] to-[#DCEEEF] rounded-full" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center shrink-0">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen app-canvas flex flex-col pb-16 md:pb-0">
+        {/* Quiet Marine-Ink Top Bar with Shared-Element Sliding Indicator */}
+        <header className="sticky top-0 z-30 bg-[#0E1217]/90 backdrop-blur-md text-[#EDF2F5] border-b border-white/[0.08]">
+          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-15 flex items-center justify-between gap-8">
             <button
               type="button"
-              onClick={() => setAccountModalOpen(true)}
-              className="min-h-[40px] flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#EEF7F7] bg-[#223035] hover:bg-[#30454C] border border-[#789FA7]/35 rounded-xl transition-colors whitespace-nowrap shrink-0 max-w-[180px] cursor-pointer"
+              onClick={() => setActiveTab('path')}
+              className="inline-flex items-center gap-2.5 font-display-hero text-[15px] sm:text-base font-medium tracking-[-0.02em] text-[#EDF2F5] whitespace-nowrap shrink-0 cursor-pointer group"
             >
-              <User className="w-3.5 h-3.5 text-[#BDD9DC] shrink-0" />
-              <span className="truncate">{currentAccount.name}</span>
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 rounded-lg bg-[#141A21] border border-white/[0.12] flex items-center justify-center group-hover:border-[#67D5CF]/55 transition-colors"
+              >
+                <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
+                  <rect x="2.5" y="3.5" width="15" height="11" rx="2.5" stroke="#67D5CF" strokeWidth="1.5" />
+                  <path d="M6.5 8L8.5 9.5L6.5 11" stroke="#EDF2F5" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  <line x1="10.5" y1="11" x2="13.5" y2="11" stroke="#67D5CF" strokeWidth="1.4" strokeLinecap="round" />
+                  <line x1="7" y1="17" x2="13" y2="17" stroke="#7A8694" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </span>
+              <span>
+                Питон<span className="text-[#67D5CF]">ЕГЭ</span>
+              </span>
             </button>
-          </div>
-        </div>
-      </header>
 
-      {statusBanner && (
-        <div className="spring-pop relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div
-            className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 border text-xs sm:text-sm font-medium ${
-              statusBanner.ok
-                ? 'bg-emerald-950/85 border-emerald-400/45 text-emerald-100'
-                : 'bg-rose-950/85 border-rose-400/45 text-rose-100'
-            }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span className="truncate">{statusBanner.text}</span>
+            <nav className="hidden md:flex items-center gap-6" aria-label="Основная навигация">
+              {navItems.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`relative h-15 inline-flex items-center text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active ? 'text-[#EDF2F5]' : 'text-[#97A3B0] hover:text-[#EDF2F5]'
+                    }`}
+                  >
+                    {item.label}
+                    {active && (
+                      <motion.span
+                        layoutId="desktop-nav-indicator"
+                        transition={SPRING_SNAPPY}
+                        className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#67D5CF] rounded-full"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center shrink-0">
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(true)}
+                className="h-9 flex items-center gap-2.5 px-3 text-xs font-medium text-[#EDF2F5] bg-[#141A21] hover:bg-[#1B232C] border border-white/[0.09] hover:border-white/[0.18] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <User className="w-3.5 h-3.5 text-[#97A3B0] shrink-0" strokeWidth={1.5} />
+                <span className="truncate max-w-[110px]">{currentAccount.name}</span>
+                <span aria-hidden="true" className="hidden sm:inline text-[#323C47]">|</span>
+                <AnimatedNumber
+                  value={currentAccount.xp}
+                  suffix=" XP"
+                  className="hidden sm:inline font-mono text-[11px] text-[#67D5CF]"
+                />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setStatusBanner(null)}
-              aria-label="Скрыть уведомление"
-              className="p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
-        </div>
-      )}
+        </header>
 
-      <main key={activeTab} className="spring-enter relative z-10 flex-1">
-        {activeTab === 'path' && (
-          <LearningPath
-            account={currentAccount}
-            onStartLesson={(lesson) => setActiveLesson(lesson)}
-            onStartModuleExam={(mod) => setActiveExamModule(mod)}
-            onRetakePlacement={() => setRetakingPlacement(true)}
-            onExportSave={handleExportCurrent}
-            onImportSave={handleImportJson}
-          />
-        )}
-
-        {activeTab === 'theory' && (
-          <TheoryLibrary
-            completedLessonIds={currentAccount.lessonResults}
-            onOpenLesson={(lesson) => setActiveLesson(lesson)}
-          />
-        )}
-
-        {activeTab === 'trainer' && (
-          <CodeTrainerHub
-            account={currentAccount}
-            onSaveCode={handleSaveCode}
-            onChallengeSolved={handleChallengeSolved}
-            onRecordFipiAttempt={handleRecordFipiAttempt}
-          />
-        )}
-
-        {activeTab === 'achievements' && <AchievementsView account={currentAccount} />}
-      </main>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Мобильная навигация"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#12191C]/98 border-t border-[#789FA7]/25 h-14 px-2 flex items-center justify-around"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                active ? 'text-[#EEF7F7]' : 'text-[#789FA7]'
-              }`}
+        <AnimatePresence>
+          {statusBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.99 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+              className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4"
             >
-              <Icon className="w-5 h-5" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+              <div
+                className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 border text-xs sm:text-sm ${
+                  statusBanner.ok
+                    ? 'bg-[#12241D] border-[#4CC38A]/35 text-[#D8F3E5]'
+                    : 'bg-[#261418] border-[#F06469]/35 text-[#FADAD9]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">{statusBanner.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStatusBanner(null)}
+                  aria-label="Скрыть уведомление"
+                  className="p-1 rounded-md hover:bg-white/[0.08] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {accountModalOpen && (
-        <AccountModal
-          account={currentAccount}
-          onClose={() => setAccountModalOpen(false)}
-          onRename={(newName) =>
-            updateCurrentAccount((acc) => ({ ...acc, name: newName }))
-          }
-          onLogout={handleLogout}
-          onExportCurrent={handleExportCurrent}
-          onImportJson={handleImportJson}
-          onRetakePlacement={() => setRetakingPlacement(true)}
-        />
-      )}
-    </div>
+        <main className="flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: EASE_OUT }}
+            >
+              {activeTab === 'path' && (
+                <LearningPath
+                  account={currentAccount}
+                  onStartLesson={(lesson) => setActiveLesson(lesson)}
+                  onStartModuleExam={(mod) => setActiveExamModule(mod)}
+                  onRetakePlacement={() => setRetakingPlacement(true)}
+                  onExportSave={handleExportCurrent}
+                  onImportSave={handleImportJson}
+                />
+              )}
+
+              {activeTab === 'theory' && (
+                <TheoryLibrary
+                  completedLessonIds={currentAccount.lessonResults}
+                  onOpenLesson={(lesson) => setActiveLesson(lesson)}
+                />
+              )}
+
+              {activeTab === 'trainer' && (
+                <CodeTrainerHub
+                  account={currentAccount}
+                  onSaveCode={handleSaveCode}
+                  onChallengeSolved={handleChallengeSolved}
+                  onRecordFipiAttempt={handleRecordFipiAttempt}
+                />
+              )}
+
+              {activeTab === 'achievements' && <AchievementsView account={currentAccount} />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Мобильная навигация"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0E1217]/95 backdrop-blur-md border-t border-white/[0.08] h-14 px-2 flex items-center justify-around"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap cursor-pointer ${
+                  active ? 'text-[#EDF2F5]' : 'text-[#7A8694]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-indicator"
+                    transition={SPRING_SNAPPY}
+                    className="absolute top-0 left-3 right-3 h-[2px] bg-[#67D5CF] rounded-full"
+                  />
+                )}
+                <Icon className="w-4 h-4" strokeWidth={1.5} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {accountModalOpen && (
+          <AccountModal
+            account={currentAccount}
+            onClose={() => setAccountModalOpen(false)}
+            onRename={(newName) =>
+              updateCurrentAccount((acc) => ({ ...acc, name: newName }))
+            }
+            onLogout={handleLogout}
+            onExportCurrent={handleExportCurrent}
+            onImportJson={handleImportJson}
+            onRetakePlacement={() => setRetakingPlacement(true)}
+          />
+        )}
+      </div>
+    </MotionConfig>
   );
 }

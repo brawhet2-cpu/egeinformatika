@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +21,14 @@ import { ConfettiBurst } from './ConfettiBurst';
 import { InteractiveStepCard } from './InteractiveStepCard';
 import { Mascot } from './Mascot';
 import { MascotDialogue } from './MascotDialogue';
-import { BannerVectorArt, VectorBackdrop } from './VectorShapes';
+import {
+  AnimatedNumber,
+  EASE_OUT,
+  SPRING_GENTLE,
+  SPRING_SNAPPY,
+  SpotlightCard,
+} from './MotionPrimitives';
+import { PythonCodeView } from './PythonCodeView';
 
 interface LessonPlayerProps {
   lesson: Lesson;
@@ -167,7 +175,6 @@ export function LessonPlayer({
     }
   };
 
-  // Snappy keyboard shortcuts (1-4 to pick option, Enter to check / continue) on quiz steps
   useEffect(() => {
     if (currentStep.kind !== 'quiz') return;
     const quiz = lesson.quizzes[currentStep.idx];
@@ -197,127 +204,144 @@ export function LessonPlayer({
     const unlockedBadgeObjs = BADGES.filter((b) => newBadges.includes(b.id));
 
     return (
-      <div className="min-h-screen app-canvas relative flex items-center justify-center px-5 py-10">
-        <VectorBackdrop />
+      <div className="min-h-screen app-canvas flex items-center justify-center px-5 py-10">
         <ConfettiBurst active />
-        <div className="spring-enter relative z-10 w-full max-w-xl bg-[#1B2529] border border-[#9AC0C6]/40 rounded-3xl overflow-hidden glass-panel text-center">
-          <div className="relative overflow-hidden bg-gradient-to-b from-[#1A2D34] via-[#1E363E] to-[#17262C] px-6 pt-7 pb-6 text-white border-b border-[#8BB0B6]/30">
-            <div className="relative z-10 flex justify-center mb-2">
-              <Mascot mood="celebrate" size="lg" />
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.42, ease: EASE_OUT }}
+          className="w-full max-w-xl"
+        >
+          <SpotlightCard className="w-full rounded-2xl overflow-hidden text-center">
+            <div className="crt-stage px-6 pt-7 pb-6 border-b border-white/[0.08]">
+              <div className="flex justify-center mb-2">
+                <Mascot mood="celebrate" size="lg" />
+              </div>
+
+              <div className="flex items-center justify-center gap-2.5 mb-3">
+                {[1, 2, 3].map((s) => (
+                  <motion.div
+                    key={s}
+                    initial={{ opacity: 0, scale: 0.5, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ delay: 0.14 + s * 0.08, ...SPRING_GENTLE }}
+                  >
+                    <Star
+                      className={`w-6 h-6 ${
+                        s <= stars
+                          ? 'text-[#67D5CF] fill-[#67D5CF]'
+                          : 'text-white/15 fill-white/5'
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+
+              <h1 className="font-display-hero text-2xl sm:text-3xl text-[#EDF2F5] mb-1.5">
+                Урок пройден
+              </h1>
+              <p className="text-sm text-[#97A3B0]">
+                «{lesson.title}» завершён и сохранён
+              </p>
             </div>
 
-            <div className="relative z-10 flex items-center justify-center gap-2 mb-3">
-              {[1, 2, 3].map((s) => (
-                <Star
-                  key={s}
-                  className={`w-8 h-8 spring-star-${s} ${
-                    s <= stars
-                      ? 'text-[#EEF7F7] fill-[#DCEEEF]'
-                      : 'text-[#131A1D]/55 fill-[#131A1D]/25'
-                  }`}
-                />
-              ))}
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl py-3.5 px-2">
+                  <div className="font-mono text-2xl font-medium text-[#67D5CF] tabular-nums">
+                    <AnimatedNumber value={earnedXp} prefix="+" />
+                  </div>
+                  <div className="text-xs text-[#97A3B0] mt-0.5">Опыт XP</div>
+                </div>
+                <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl py-3.5 px-2">
+                  <div className="font-mono text-2xl font-medium text-[#4CC38A] tabular-nums">
+                    <AnimatedNumber value={finalAccuracy} suffix="%" />
+                  </div>
+                  <div className="text-xs text-[#97A3B0] mt-0.5">Точность</div>
+                </div>
+                <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl py-3.5 px-2">
+                  <div className="font-mono text-2xl font-medium text-[#EDF2F5] tabular-nums">
+                    {stars} / 3
+                  </div>
+                  <div className="text-xs text-[#97A3B0] mt-0.5">Звёзды</div>
+                </div>
+              </div>
+
+              {unlockedBadgeObjs.length > 0 && (
+                <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl p-4 text-left">
+                  <div className="text-xs text-[#67D5CF] font-mono mb-1.5">Новые награды</div>
+                  <div className="space-y-1">
+                    {unlockedBadgeObjs.map((b) => (
+                      <div key={b.id} className="text-sm font-medium text-[#EDF2F5]">
+                        {b.title} — <span className="font-normal text-[#97A3B0]">{b.description}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <motion.button
+                type="button"
+                onClick={onExit}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_SNAPPY}
+                className="btn-tactile w-full h-11 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-sm rounded-lg px-6 cursor-pointer"
+              >
+                К дорожке уроков
+              </motion.button>
             </div>
-
-            <h1 className="relative z-10 font-display text-2xl sm:text-3xl font-bold mb-1">
-              Урок пройден!
-            </h1>
-            <p className="relative z-10 text-sm text-[#BDD9DC]">
-              «{lesson.title}» завершён и сохранён.
-            </p>
-          </div>
-
-          <div className="p-6 sm:p-8 space-y-6">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-[#233339] border border-[#789FA7]/35 rounded-2xl py-3.5 px-2">
-                <div className="font-display text-2xl font-bold text-[#EEF7F7] tabular-nums">
-                  +{earnedXp}
-                </div>
-                <div className="text-xs text-[#9AC0C6] mt-0.5 font-medium">Опыт XP</div>
-              </div>
-              <div className="bg-[#233339] border border-[#789FA7]/35 rounded-2xl py-3.5 px-2">
-                <div className="font-display text-2xl font-bold text-emerald-300 tabular-nums">
-                  {finalAccuracy}%
-                </div>
-                <div className="text-xs text-[#9AC0C6] mt-0.5 font-medium">Точность</div>
-              </div>
-              <div className="bg-[#233339] border border-[#789FA7]/35 rounded-2xl py-3.5 px-2">
-                <div className="font-display text-2xl font-bold text-[#DCEEEF] tabular-nums">
-                  {stars} / 3
-                </div>
-                <div className="text-xs text-[#9AC0C6] mt-0.5 font-medium">Звёзды</div>
-              </div>
-            </div>
-
-            {unlockedBadgeObjs.length > 0 && (
-              <div className="bg-[#233339] border border-[#9AC0C6]/40 rounded-2xl p-4 text-left">
-                <div className="text-xs font-semibold text-[#BDD9DC] mb-1.5">
-                  Новые награды:
-                </div>
-                <div className="space-y-1">
-                  {unlockedBadgeObjs.map((b) => (
-                    <div key={b.id} className="text-sm font-semibold text-white">
-                      {b.title} — <span className="font-normal text-[#C4DFE2]">{b.description}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={onExit}
-              className="w-full min-h-[48px] bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-2xl px-6 py-3 transition-colors cursor-pointer"
-            >
-              К дорожке уроков
-            </button>
-          </div>
-        </div>
+          </SpotlightCard>
+        </motion.div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen app-canvas relative flex flex-col">
-      <VectorBackdrop />
-
-      {/* Segmented Visual Lesson Roadmap Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#121A1D]/98 text-white border-b border-[#789FA7]/25">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-5">
+    <div className="min-h-screen app-canvas flex flex-col">
+      {/* Segmented Lesson Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#0E1217]/92 backdrop-blur-md text-[#EDF2F5] border-b border-white/[0.08]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-15 flex items-center gap-3 sm:gap-5">
           <button
             type="button"
             onClick={onExit}
             aria-label="Выйти из урока"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#9AC0C6] hover:bg-[#213036] hover:text-white transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#97A3B0] hover:bg-[#1B232C] hover:text-[#EDF2F5] cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
 
           <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-semibold text-[#EEF7F7] truncate">{lesson.title}</span>
-                <span aria-hidden="true" className="hidden sm:inline text-[#5B8088]">·</span>
-                <span className="hidden sm:inline text-[#9AC0C6] shrink-0">{stepKindLabel}</span>
+                <span className="font-medium text-[#EDF2F5] truncate">{lesson.title}</span>
+                <span aria-hidden="true" className="hidden sm:inline text-[#525C68]">·</span>
+                <span className="hidden sm:inline text-[#97A3B0] shrink-0">{stepKindLabel}</span>
               </div>
-              <span className="font-mono text-[11px] text-[#9AC0C6] tabular-nums shrink-0">
+              <span className="font-mono text-[11px] text-[#97A3B0] tabular-nums shrink-0">
                 {stepPos + 1} / {playableSteps}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5" role="progressbar" aria-valuenow={stepPos + 1} aria-valuemax={playableSteps}>
+            <div
+              className="flex items-center gap-1"
+              role="progressbar"
+              aria-valuenow={stepPos + 1}
+              aria-valuemax={playableSteps}
+            >
               {playableStepsList.map((_, idx) => {
                 const done = idx < stepPos;
                 const active = idx === stepPos;
                 return (
                   <div
                     key={idx}
-                    className={`h-2 flex-1 rounded-full transition-colors ${
+                    className={`h-1.5 flex-1 rounded-full transition-colors ${
                       done
-                        ? 'bg-[#DCEEEF]'
+                        ? 'bg-[#67D5CF]'
                         : active
-                        ? 'bg-gradient-to-r from-[#789FA7] to-[#BDD9DC]'
-                        : 'bg-[#223137]'
+                        ? 'bg-[#EDF2F5]'
+                        : 'bg-[#1B232C]'
                     }`}
                   />
                 );
@@ -326,23 +350,32 @@ export function LessonPlayer({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-            {combo >= 2 && (
-              <span key={combo} className="spring-pop inline-flex items-center gap-1 text-xs font-bold text-[#DCEEEF]">
-                <Flame className="w-4 h-4 fill-[#BDD9DC] text-[#DCEEEF]" />
-                <span>x{combo}</span>
-              </span>
-            )}
+            <AnimatePresence>
+              {combo >= 2 && (
+                <motion.span
+                  key={combo}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex items-center gap-1 font-mono text-xs text-[#67D5CF]"
+                >
+                  <Flame className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>x{combo}</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
 
             <button
               type="button"
               onClick={() => setCheatSheetOpen((v) => !v)}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
                 cheatSheetOpen
-                  ? 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]'
-                  : 'bg-[#1D2A2F] border-[#789FA7]/35 text-[#DCEEEF] hover:bg-[#283B42]'
+                  ? 'bg-[#EDF2F5] border-[#EDF2F5] text-[#0E1217]'
+                  : 'bg-[#141A21] border-white/[0.08] text-[#EDF2F5] hover:bg-[#1B232C]'
               }`}
             >
-              <BookMarked className="w-3.5 h-3.5" />
+              <BookMarked className="w-4 h-4" strokeWidth={1.5} />
               <span className="hidden sm:inline">Шпаргалка</span>
             </button>
           </div>
@@ -350,302 +383,323 @@ export function LessonPlayer({
       </header>
 
       {/* Slide-Down Quick Cheat-Sheet Reference Panel */}
-      {cheatSheetOpen && (
-        <div className="spring-pop relative z-20 bg-[#172328] border-b border-[#8BB0B6]/40 shadow-xl shadow-black/40">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#DCEEEF]">
-                <BookMarked className="w-4 h-4 text-[#BDD9DC]" />
-                <span>Шпаргалка по уроку · {lesson.title}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCheatSheetOpen(false)}
-                aria-label="Скрыть шпаргалку"
-                className="text-xs font-semibold text-[#9AC0C6] hover:text-white cursor-pointer"
-              >
-                Скрыть
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl p-3.5 space-y-1.5">
-                <div className="font-bold text-[#BDD9DC]">Главные правила</div>
-                {lesson.theory.map((t, i) => (
-                  <p key={i} className="text-[#DCEEEF] leading-relaxed">
-                    • {t.takeaway}
-                  </p>
-                ))}
+      <AnimatePresence>
+        {cheatSheetOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
+            className="overflow-hidden bg-[#10151B] border-b border-white/[0.08]"
+          >
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#EDF2F5]">
+                  <BookMarked className="w-4 h-4 text-[#67D5CF]" strokeWidth={1.5} />
+                  <span>Шпаргалка · {lesson.title}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCheatSheetOpen(false)}
+                  aria-label="Скрыть шпаргалку"
+                  className="text-xs text-[#97A3B0] hover:text-[#EDF2F5] cursor-pointer"
+                >
+                  Скрыть
+                </button>
               </div>
 
-              {activeTipPack && (
-                <>
-                  <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl p-3.5 space-y-2">
-                    <div className="flex items-center gap-1.5 font-bold text-[#BDD9DC]">
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      <span>{activeTipPack.lifehackTitle}</span>
-                    </div>
-                    <p className="text-[#C4DFE2] leading-relaxed">{activeTipPack.lifehack}</p>
-                    <pre className="bg-[#0B1114] border border-[#5B8088]/30 rounded-xl px-2.5 py-2 font-mono text-[11px] text-[#EEF7F7] overflow-x-auto">
-                      <code>{activeTipPack.quickFormula}</code>
-                    </pre>
-                  </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="bg-[#141A21] border border-white/[0.08] rounded-xl p-3.5 space-y-1.5">
+                  <div className="font-medium text-[#EDF2F5]">Главные правила</div>
+                  {lesson.theory.map((t, i) => (
+                    <p key={i} className="text-[#97A3B0] leading-relaxed">
+                      — {t.takeaway}
+                    </p>
+                  ))}
+                </div>
 
-                  <div className="bg-[#12191C] border border-[#789FA7]/25 rounded-2xl p-3.5 space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-bold text-[#BDD9DC]">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>Частая ошибка</span>
+                {activeTipPack && (
+                  <>
+                    <div className="bg-[#141A21] border border-white/[0.08] rounded-xl p-3.5 space-y-2">
+                      <div className="flex items-center gap-1.5 font-medium text-[#EDF2F5]">
+                        <Lightbulb className="w-3.5 h-3.5 text-[#67D5CF]" strokeWidth={1.5} />
+                        <span>{activeTipPack.lifehackTitle}</span>
+                      </div>
+                      <p className="text-[#97A3B0] leading-relaxed">{activeTipPack.lifehack}</p>
+                      <pre className="bg-[#090C10] border border-white/[0.08] rounded-lg px-2.5 py-2 font-mono text-[11px] text-[#EDF2F5] overflow-x-auto">
+                        <code>{activeTipPack.quickFormula}</code>
+                      </pre>
                     </div>
-                    <p className="text-[#DCEEEF] leading-relaxed">{activeTipPack.pitfall}</p>
-                  </div>
-                </>
-              )}
+
+                    <div className="bg-[#141A21] border border-white/[0.08] rounded-xl p-3.5 space-y-1.5">
+                      <div className="flex items-center gap-1.5 font-medium text-[#EDF2F5]">
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#F0BC68]" strokeWidth={1.5} />
+                        <span>Частая ошибка</span>
+                      </div>
+                      <p className="text-[#97A3B0] leading-relaxed">{activeTipPack.pitfall}</p>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Main Step Area */}
-      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {currentStep.kind === 'theory' && (() => {
-          const blockDialogue = cfg?.blockDialogues?.[currentStep.idx];
-          const blockTip = getLessonBlockTip(lesson.id, currentStep.idx) ?? tipPack;
-          return (
-            <MascotDialogue
-              key={`theory-${lesson.id}-${currentStep.idx}`}
-              lessonTitle={lesson.title}
-              block={lesson.theory[currentStep.idx]}
-              blockIndex={currentStep.idx}
-              totalBlocks={lesson.theory.length}
-              openingHook={cfg?.openingHook}
-              studentPrompts={blockDialogue?.studentPrompts ?? cfg?.studentPrompts}
-              mascotReactionOnRun={blockDialogue?.mascotReactionOnRun ?? cfg?.mascotReactionOnRun}
-              tipPack={blockTip}
-              canGoPrev={stepPos > 0 && steps[stepPos - 1].kind === 'theory'}
-              onPrev={goPrevTheory}
-              onContinue={() => goNext()}
-            />
-          );
-        })()}
-
-        {currentStep.kind === 'activity' && (
-          <InteractiveStepCard
-            key={`activity-${currentStep.activity.id}`}
-            activity={currentStep.activity}
-            lessonTitle={lesson.title}
-            tipPack={tipPack}
-            onComplete={(ok) => goNext(ok ? 1 : 0, 1)}
-          />
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        {currentStep.kind === 'quiz' && (() => {
-          const quiz = lesson.quizzes[currentStep.idx];
-          const isCorrect = quizChecked && selectedOption === quiz.correctIndex;
-          const mascotMood: MascotMood = !quizChecked
-            ? 'thinking'
-            : isCorrect
-            ? 'react'
-            : 'encourage';
+      {/* Main Step Area with smooth directional transitions */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`step-${stepPos}`}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+          >
+            {currentStep.kind === 'theory' && (() => {
+              const blockDialogue = cfg?.blockDialogues?.[currentStep.idx];
+              const blockTip = getLessonBlockTip(lesson.id, currentStep.idx) ?? tipPack;
+              return (
+                <MascotDialogue
+                  key={`theory-${lesson.id}-${currentStep.idx}`}
+                  lessonTitle={lesson.title}
+                  block={lesson.theory[currentStep.idx]}
+                  blockIndex={currentStep.idx}
+                  totalBlocks={lesson.theory.length}
+                  openingHook={cfg?.openingHook}
+                  studentPrompts={blockDialogue?.studentPrompts ?? cfg?.studentPrompts}
+                  mascotReactionOnRun={blockDialogue?.mascotReactionOnRun ?? cfg?.mascotReactionOnRun}
+                  tipPack={blockTip}
+                  canGoPrev={stepPos > 0 && steps[stepPos - 1].kind === 'theory'}
+                  onPrev={goPrevTheory}
+                  onContinue={() => goNext()}
+                />
+              );
+            })()}
 
-          const codeLines = quiz.codeSnippet ? quiz.codeSnippet.split('\n') : [];
+            {currentStep.kind === 'activity' && (
+              <InteractiveStepCard
+                key={`activity-${currentStep.activity.id}`}
+                activity={currentStep.activity}
+                lessonTitle={lesson.title}
+                tipPack={tipPack}
+                onComplete={(ok) => goNext(ok ? 1 : 0, 1)}
+              />
+            )}
 
-          return (
-            <div key={`quiz-${quiz.id}`} className="spring-enter max-w-4xl mx-auto space-y-5">
-              <div className="bg-[#172226] border border-[#789FA7]/30 rounded-3xl overflow-hidden glass-panel">
-                {/* Clean Editorial Question Header */}
-                <div className="relative overflow-hidden px-6 sm:px-8 pt-6 pb-5 border-b border-[#789FA7]/20 bg-[#1B282E]/75">
-                  <BannerVectorArt variant="circles" className="absolute -right-8 -top-4 w-52 opacity-35" />
-                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AC0C6] mb-2">
-                    <span className="font-semibold text-[#BDD9DC]">
-                      Проверка понимания · {lesson.title}
-                    </span>
-                    <span className="hidden sm:inline text-[#789FA7]">
-                      Клавиши 1–{quiz.options.length} и Enter
-                    </span>
-                  </div>
-                  <h2 className="relative z-10 font-display text-xl sm:text-2xl font-bold text-white leading-snug max-w-2xl">
-                    {quiz.prompt}
-                  </h2>
-                </div>
+            {currentStep.kind === 'quiz' && (() => {
+              const quiz = lesson.quizzes[currentStep.idx];
+              const isCorrect = quizChecked && selectedOption === quiz.correctIndex;
+              const mascotMood: MascotMood = !quizChecked
+                ? 'thinking'
+                : isCorrect
+                ? 'react'
+                : 'encourage';
 
-                <div className="p-6 sm:p-8 space-y-6">
-                  {quiz.codeSnippet && (
-                    <div className="bg-[#0C1215] border border-[#5B8088]/40 rounded-2xl overflow-hidden">
-                      <div className="px-4 py-2 bg-[#131C20] border-b border-[#5B8088]/20 font-mono text-[11px] text-[#8BB0B6]">
-                        fragment.py
-                      </div>
-                      <div className="flex overflow-x-auto">
-                        <div
-                          aria-hidden="true"
-                          className="py-3.5 px-3 text-right select-none font-mono text-xs text-[#46646C] leading-6 bg-[#090F12] border-r border-[#5B8088]/20 tabular-nums"
-                        >
-                          {codeLines.map((_, idx) => (
-                            <div key={idx}>{idx + 1}</div>
-                          ))}
+              return (
+                <div key={`quiz-${quiz.id}`} className="max-w-4xl mx-auto space-y-5">
+                  <div className="surface-card rounded-2xl overflow-hidden">
+                    <div className="px-6 sm:px-8 pt-6 pb-5 border-b border-white/[0.08] bg-[#181F28]">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1.5 max-w-2xl">
+                          <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#EDF2F5] leading-snug">
+                            {quiz.prompt}
+                          </h2>
+                          <div className="text-xs font-mono text-[#67D5CF]">
+                            Проверка понимания · {lesson.title}
+                          </div>
                         </div>
-                        <pre className="p-3.5 text-sm font-mono text-[#EEF7F7] leading-6">
-                          <code>{quiz.codeSnippet}</code>
-                        </pre>
+                        <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#7A8694] shrink-0 pt-1">
+                          <kbd className="kbd-cap">1</kbd>
+                          <span>–</span>
+                          <kbd className="kbd-cap">{quiz.options.length}</kbd>
+                          <span>и</span>
+                          <kbd className="kbd-cap">Enter</kbd>
+                        </span>
                       </div>
                     </div>
-                  )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {quiz.options.map((opt, idx) => {
-                      const chosen = selectedOption === idx;
-                      let cls =
-                        'border-[#789FA7]/25 bg-[#121B1F] hover:bg-[#1E2E34] hover:border-[#BDD9DC]/55 text-[#EEF7F7]';
-                      let badgeCls = 'bg-[#1D2B31] border-[#789FA7]/35 text-[#BDD9DC]';
-                      if (!quizChecked && chosen) {
-                        cls = 'border-[#DCEEEF] bg-[#263E46] text-white ring-2 ring-[#BDD9DC]/30';
-                        badgeCls = 'bg-[#DCEEEF] border-[#EEF7F7] text-[#131A1D]';
-                      } else if (quizChecked && idx === quiz.correctIndex) {
-                        cls = 'border-emerald-400 bg-emerald-950/65 text-emerald-100';
-                        badgeCls = 'bg-emerald-400 border-emerald-300 text-[#0F1619]';
-                      } else if (quizChecked && chosen && idx !== quiz.correctIndex) {
-                        cls = 'border-rose-400 bg-rose-950/65 text-rose-100';
-                        badgeCls = 'bg-rose-400 border-rose-300 text-[#0F1619]';
-                      }
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          disabled={quizChecked}
-                          onClick={() => setSelectedOption(idx)}
-                          className={`spring-lift min-h-[60px] text-left px-4 py-3.5 rounded-2xl border text-sm sm:text-[15px] font-medium flex items-center gap-3.5 cursor-pointer disabled:cursor-default ${cls}`}
-                        >
-                          <span
-                            className={`w-7 h-7 rounded-xl border font-mono text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${badgeCls}`}
+                    <div className="p-6 sm:p-8 space-y-6">
+                      {quiz.codeSnippet && (
+                        <div className="bg-[#090C10] border border-white/[0.08] rounded-xl overflow-hidden">
+                          <div className="px-4 py-2 bg-[#10151B] border-b border-white/[0.08] flex items-center justify-between font-mono text-[11px] text-[#7A8694]">
+                            <span>fragment.py</span>
+                            <span>Python 3</span>
+                          </div>
+                          <PythonCodeView
+                            code={quiz.codeSnippet}
+                            showLineNumbers
+                            className="text-sm"
+                          />
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {quiz.options.map((opt, idx) => {
+                          const chosen = selectedOption === idx;
+                          let cls =
+                            'border-white/[0.08] bg-[#10151B] hover:bg-[#181F28] hover:border-white/[0.16] text-[#EDF2F5]';
+                          let badgeCls = 'bg-[#1B232C] border-white/[0.12] text-[#97A3B0]';
+                          if (!quizChecked && chosen) {
+                            cls = 'border-[#67D5CF] bg-[#15282C] text-[#EDF2F5]';
+                            badgeCls = 'bg-[#67D5CF] border-[#67D5CF] text-[#0E1217]';
+                          } else if (quizChecked && idx === quiz.correctIndex) {
+                            cls = 'border-[#4CC38A]/60 bg-[#12241D] text-[#D8F3E5]';
+                            badgeCls = 'bg-[#4CC38A] border-[#4CC38A] text-[#0E1217]';
+                          } else if (quizChecked && chosen && idx !== quiz.correctIndex) {
+                            cls = 'border-[#F06469]/60 bg-[#261418] text-[#FADAD9]';
+                            badgeCls = 'bg-[#F06469] border-[#F06469] text-[#0E1217]';
+                          }
+                          return (
+                            <motion.button
+                              key={idx}
+                              type="button"
+                              disabled={quizChecked}
+                              onClick={() => setSelectedOption(idx)}
+                              whileHover={!quizChecked ? { y: -1 } : undefined}
+                              whileTap={!quizChecked ? { scale: 0.985 } : undefined}
+                              transition={SPRING_SNAPPY}
+                              className={`min-h-[56px] text-left px-4 py-3 rounded-xl border text-sm sm:text-[15px] flex items-center gap-3 cursor-pointer disabled:cursor-default transition-colors ${cls}`}
+                            >
+                              <kbd
+                                className={`w-6 h-6 rounded-md border font-mono text-xs flex items-center justify-center shrink-0 ${badgeCls}`}
+                              >
+                                {idx + 1}
+                              </kbd>
+                              <span className="leading-snug">{opt}</span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+
+                      <AnimatePresence>
+                        {quizChecked && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.24, ease: EASE_OUT }}
+                            className={`rounded-xl p-4 border ${
+                              isCorrect
+                                ? 'bg-[#12241D] border-[#4CC38A]/35 text-[#D8F3E5]'
+                                : 'bg-[#261418] border-[#F06469]/35 text-[#FADAD9]'
+                            }`}
                           >
-                            {idx + 1}
-                          </span>
-                          <span className="leading-snug">{opt}</span>
-                        </button>
-                      );
-                    })}
+                            <div className="flex items-center gap-2 font-medium text-sm mb-1">
+                              {isCorrect ? (
+                                <>
+                                  <CheckCircle2 className="w-4 h-4 text-[#4CC38A]" strokeWidth={1.5} />
+                                  <span>Верно</span>
+                                </>
+                              ) : (
+                                <>
+                                  <XCircle className="w-4 h-4 text-[#F06469]" strokeWidth={1.5} />
+                                  <span>Есть ошибка — разберёмся</span>
+                                </>
+                              )}
+                            </div>
+                            <p className="text-sm leading-relaxed opacity-90">{quiz.explanation}</p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </div>
 
-                  {quizChecked && (
-                    <div
-                      className={`rounded-2xl p-4 sm:p-5 border ${
-                        isCorrect
-                          ? 'spring-pop bg-emerald-950/60 border-emerald-400/45 text-emerald-100'
-                          : 'spring-nudge bg-rose-950/60 border-rose-400/45 text-rose-100'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 font-semibold text-sm mb-1.5">
-                        {isCorrect ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                            <span>Верно!</span>
-                          </>
-                        ) : (
-                          <>
-                            <XCircle className="w-4 h-4 text-rose-300" />
-                            <span>Есть ошибка — разберёмся</span>
-                          </>
-                        )}
-                      </div>
-                      <p className="text-sm leading-relaxed opacity-95">{quiz.explanation}</p>
+                  <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <Mascot
+                      mood={mascotMood}
+                      size="sm"
+                      tone="dark"
+                      speech={
+                        !quizChecked
+                          ? 'Выбери верный вариант. Если нужно, открой шпаргалку сверху.'
+                          : isCorrect
+                          ? combo >= 2
+                            ? `Серия из ${combo} верных ответов подряд.`
+                            : 'Верно, двигаемся дальше.'
+                          : 'Запомни это правило — оно пригодится в задачах.'
+                      }
+                    />
+
+                    <div className="flex justify-end shrink-0">
+                      {!quizChecked ? (
+                        <button
+                          type="button"
+                          disabled={selectedOption === null}
+                          onClick={handleCheckQuiz}
+                          className="btn-tactile h-11 px-6 bg-[#EDF2F5] hover:bg-white disabled:bg-[#1B232C] disabled:text-[#525C68] text-[#0E1217] font-medium text-sm rounded-lg cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                        >
+                          Проверить
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => goNext()}
+                          className="btn-tactile h-11 inline-flex items-center gap-2 px-6 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-sm rounded-lg cursor-pointer whitespace-nowrap"
+                        >
+                          <span>Далее</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
+                      )}
                     </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {currentStep.kind === 'challenge' && (
+              <div key={`challenge-${lesson.challenge.id}`} className="space-y-5">
+                <div className="surface-card text-[#EDF2F5] rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#EDF2F5]">
+                    <Code2 className="w-4 h-4 text-[#67D5CF]" strokeWidth={1.5} />
+                    <span>Практика · Напишите решение на Python</span>
+                  </div>
+                  {challengeSolved ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4CC38A]">
+                      <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                      <span>Тесты пройдены</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#97A3B0]">
+                      <Lightbulb className="w-4 h-4" strokeWidth={1.5} />
+                      <span>Пройдите проверку, чтобы завершить урок</span>
+                    </span>
                   )}
                 </div>
-              </div>
 
-              <div className="bg-[#162024]/90 border border-[#789FA7]/25 rounded-3xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <Mascot
-                  mood={mascotMood}
-                  size="sm"
-                  tone="dark"
-                  speech={
-                    !quizChecked
-                      ? 'Выбери верный вариант ответа. Если нужно — открой «Шпаргалку» сверху.'
-                      : isCorrect
-                      ? combo >= 2
-                        ? `Серия из ${combo} верных ответов подряд!`
-                        : 'Отлично, двигаемся дальше.'
-                      : 'Запомни это правило — оно пригодится в задачах.'
-                  }
+                <CodeEditorPanel
+                  challenge={lesson.challenge}
+                  initialCode={savedCode}
+                  onCodeChange={(c) => onSaveCode(lesson.challenge.id, c)}
+                  onAllTestsPassed={() => setChallengeSolved(true)}
                 />
 
-                <div className="flex justify-end shrink-0">
-                  {!quizChecked ? (
-                    <button
-                      type="button"
-                      disabled={selectedOption === null}
-                      onClick={handleCheckQuiz}
-                      className="min-h-[48px] px-7 py-3 bg-[#DCEEEF] hover:bg-white disabled:bg-[#25343A] disabled:text-[#5B8088] text-[#131A1D] font-bold text-sm rounded-2xl transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                    >
-                      Проверить
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => goNext()}
-                      className="min-h-[48px] flex items-center gap-2 px-7 py-3 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-2xl transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <span>Далее</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  )}
+                <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <Mascot
+                    mood={challengeSolved ? 'celebrate' : 'thinking'}
+                    size="sm"
+                    tone="dark"
+                    speech={
+                      challengeSolved
+                        ? 'Все тесты пройдены. Можно завершать урок.'
+                        : 'Напиши код и нажми «Проверить решение». Шпаргалка доступна сверху.'
+                    }
+                  />
+
+                  <button
+                    type="button"
+                    disabled={!challengeSolved}
+                    onClick={() => goNext()}
+                    className="btn-tactile h-11 shrink-0 inline-flex items-center justify-center gap-2 px-6 bg-[#EDF2F5] hover:bg-white disabled:bg-[#1B232C] disabled:text-[#525C68] text-[#0E1217] font-medium text-sm rounded-lg cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <span>Завершить урок</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
                 </div>
               </div>
-            </div>
-          );
-        })()}
-
-        {currentStep.kind === 'challenge' && (
-          <div key={`challenge-${lesson.challenge.id}`} className="spring-enter space-y-5">
-            <div className="relative overflow-hidden bg-gradient-to-r from-[#1D2D32] via-[#2D454C] to-[#3B5962] border border-[#789FA7]/35 text-white rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 glass-panel">
-              <BannerVectorArt variant="waves" className="absolute -right-10 -bottom-6 w-48 opacity-45" />
-              <div className="relative z-10 flex items-center gap-2 text-xs font-semibold">
-                <Code2 className="w-4 h-4 text-[#BDD9DC]" />
-                <span>Практика · Напишите решение на Python</span>
-              </div>
-              {challengeSolved ? (
-                <span className="relative z-10 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Тесты пройдены</span>
-                </span>
-              ) : (
-                <span className="relative z-10 inline-flex items-center gap-1.5 text-xs text-[#DCEEEF]">
-                  <Lightbulb className="w-3.5 h-3.5" />
-                  <span>Пройдите проверку, чтобы завершить урок</span>
-                </span>
-              )}
-            </div>
-
-            <CodeEditorPanel
-              challenge={lesson.challenge}
-              initialCode={savedCode}
-              onCodeChange={(c) => onSaveCode(lesson.challenge.id, c)}
-              onAllTestsPassed={() => setChallengeSolved(true)}
-            />
-
-            <div className="bg-[#162024]/90 border border-[#789FA7]/25 rounded-3xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <Mascot
-                mood={challengeSolved ? 'celebrate' : 'thinking'}
-                size="sm"
-                tone="dark"
-                speech={
-                  challengeSolved
-                    ? 'Все тесты зелёные! Можно завершать урок.'
-                    : 'Напиши код и нажми «Проверить решение». Шпаргалка всегда доступна сверху.'
-                }
-              />
-
-              <button
-                type="button"
-                disabled={!challengeSolved}
-                onClick={() => goNext()}
-                className="min-h-[48px] shrink-0 flex items-center justify-center gap-2 px-7 py-3 bg-[#DCEEEF] hover:bg-white disabled:bg-[#25343A] disabled:text-[#5B8088] text-[#131A1D] font-bold text-sm rounded-2xl transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-              >
-                <span>Завершить урок</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );

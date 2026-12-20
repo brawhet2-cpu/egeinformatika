@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, FileUp, User, CheckCircle2, AlertCircle } from 'lucide-react';
-import { LocalDatabase, StudentAccount } from '../types';
+import { AlertCircle, ArrowRight, CheckCircle2, FileUp, Play, Terminal, User } from 'lucide-react';
+import { motion } from 'motion/react';
 import { ALL_LESSONS } from '../data/curriculum';
+import { runPython } from '../engine/pythonRunner';
+import { LocalDatabase, StudentAccount } from '../types';
 import { Mascot } from './Mascot';
-import { BannerVectorArt, VectorBackdrop } from './VectorShapes';
-
-const RIBBON_HERO = '/assets/aistudio/image_7fed3892.png';
+import { EASE_OUT, FadeRise, SpotlightCard } from './MotionPrimitives';
+import { PythonCodeView } from './PythonCodeView';
 
 interface AuthGateProps {
   db: LocalDatabase;
@@ -13,12 +14,21 @@ interface AuthGateProps {
   onImportJson: (raw: string) => { ok: boolean; message: string };
 }
 
+const WELCOME_SNIPPET = `# Задание ЕГЭ №5: поиск минимального N
+for n in range(1, 20):
+    b = bin(n)[2:]
+    r = int(b + str(b.count('1') % 2), 2)
+    if r > 25:
+        print(f"Ответ: N = {n}, R = {r}")
+        break`;
+
 export function AuthGate({ db, onLogin, onImportJson }: AuthGateProps) {
   const existingAccounts: StudentAccount[] = Object.values(db.accounts);
 
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [demoOut, setDemoOut] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -26,6 +36,11 @@ export function AuthGate({ db, onLogin, onImportJson }: AuthGateProps) {
     setError(null);
     const err = onLogin(name);
     if (err) setError(err);
+  };
+
+  const handleRunDemo = () => {
+    const res = runPython(WELCOME_SNIPPET);
+    setDemoOut(res.error ? `Ошибка: ${res.error}` : res.stdout || '(пусто)');
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,203 +59,219 @@ export function AuthGate({ db, onLogin, onImportJson }: AuthGateProps) {
   };
 
   return (
-    <div className="min-h-screen app-canvas relative flex flex-col">
-      <VectorBackdrop />
-
-      <header className="relative z-10 w-full bg-[#12191C]/98 text-[#EEF7F7] border-b border-[#789FA7]/25">
+    <div className="min-h-screen app-canvas flex flex-col">
+      {/* Borderless top masthead */}
+      <header className="w-full text-[#EDF2F5]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
-          <span className="font-display text-xl font-bold tracking-tight whitespace-nowrap shrink-0">
-            Питон<span className="text-[#9AC0C6]">ЕГЭ</span>
-          </span>
-          <div className="text-xs text-[#9AC0C6] whitespace-nowrap shrink-0">
-            Курс Python для ЕГЭ по информатике
+          <div className="inline-flex items-center gap-2.5 font-display-hero text-base sm:text-lg font-medium tracking-[-0.02em] whitespace-nowrap shrink-0">
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-lg bg-[#141A21] border border-white/[0.12] flex items-center justify-center"
+            >
+              <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
+                <rect x="2.5" y="3.5" width="15" height="11" rx="2.5" stroke="#67D5CF" strokeWidth="1.5" />
+                <path d="M6.5 8L8.5 9.5L6.5 11" stroke="#EDF2F5" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                <line x1="10.5" y1="11" x2="13.5" y2="11" stroke="#67D5CF" strokeWidth="1.4" strokeLinecap="round" />
+                <line x1="7" y1="17" x2="13" y2="17" stroke="#7A8694" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </span>
+            <span>
+              Питон<span className="text-[#67D5CF]">ЕГЭ</span>
+            </span>
+          </div>
+          <div className="text-xs sm:text-sm text-[#97A3B0] whitespace-nowrap shrink-0">
+            Офлайн-студия Python 3
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-10 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left: Hero Showcase */}
-          <section className="lg:col-span-7 relative overflow-hidden flex flex-col justify-between bg-gradient-to-br from-[#1B2A2F] via-[#2A4248] to-[#172226] text-[#EEF7F7] border border-[#789FA7]/35 rounded-3xl p-6 sm:p-8 glass-panel">
-            <BannerVectorArt
-              variant="ribbons"
-              className="absolute -top-4 -right-6 w-72 sm:w-96 opacity-70"
-            />
+      <main className="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-10 flex flex-col justify-center gap-8">
+        {/* Bold Architectural Opening Headline (Choreography Beat 1) */}
+        <FadeRise offset={18} duration={0.5} className="max-w-4xl">
+          <h1 className="font-display-hero text-3xl sm:text-4xl lg:text-[44px] font-medium tracking-[-0.03em] leading-[1.12] text-[#EDF2F5]">
+            Освойте Python с нуля и отработайте задачи ЕГЭ по информатике
+          </h1>
+          <p className="text-[#97A3B0] text-base sm:text-lg leading-relaxed max-w-2xl mt-3.5">
+            Интерактивные уроки с Пайтиком, построчный разбор ошибок, контрольные зачёты и открытый банк заданий ФИПИ в одном окне.
+          </p>
+        </FadeRise>
 
-            <div className="relative z-10">
-              <p className="text-xs font-semibold text-[#BDD9DC] mb-3">
-                Python 3 · Теория, практика и задания ЕГЭ №2–№25
-              </p>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight mb-4 text-white">
-                Изучите Python по шагам и подготовьтесь к ЕГЭ по информатике
-              </h1>
-              <p className="text-[#C4DFE2] text-base leading-relaxed max-w-2xl mb-6">
-                Короткие интерактивные уроки, разбор кода с Пайтиком, встроенный запуск Python и задания формата ЕГЭ с автопроверкой.
-              </p>
-
-              <div className="grid grid-cols-3 gap-4 py-4 border-y border-[#789FA7]/25 mb-6">
-                <div>
-                  <div className="font-display text-2xl font-bold text-[#EEF7F7] tabular-nums">12</div>
-                  <div className="text-xs text-[#9AC0C6] mt-0.5">Уроков основ Python</div>
-                </div>
-                <div>
-                  <div className="font-display text-2xl font-bold text-[#DCEEEF] tabular-nums">9</div>
-                  <div className="text-xs text-[#9AC0C6] mt-0.5">Тем ЕГЭ №2–№25</div>
-                </div>
-                <div>
-                  <div className="font-display text-2xl font-bold text-[#BDD9DC] tabular-nums">27</div>
-                  <div className="text-xs text-[#9AC0C6] mt-0.5">Задач с проверкой</div>
-                </div>
+        {/* Asymmetric Workbench Split: Live Interactive Stage + Entry Panel (Choreography Beat 2 & 3) */}
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left: Live Paitik CRT + Runnable Python Preview */}
+          <FadeRise delay={0.12} offset={16} duration={0.48} className="lg:col-span-7 flex">
+            <SpotlightCard as="section" className="w-full rounded-2xl overflow-hidden flex flex-col justify-between">
+              <div className="crt-stage p-5 sm:p-6 border-b border-white/[0.08]">
+                <Mascot
+                  mood={demoOut ? 'celebrate' : 'idle'}
+                  size="md"
+                  tone="dark"
+                  roam
+                  speech={
+                    demoOut
+                      ? 'Видишь, Python запускается прямо в браузере без установок. Готов начать первый урок?'
+                      : 'Привет. Я Пайтик — помогу разобраться в Python, найти ошибки по строкам и решить банк ФИПИ.'
+                  }
+                  className="w-full"
+                />
               </div>
-            </div>
 
-            <div className="relative z-10 rounded-2xl overflow-hidden bg-[#12191C] aspect-[16/9] w-full ring-1 ring-[#9AC0C6]/35 shadow-inner">
-              <img
-                src={RIBBON_HERO}
-                alt="ПитонЕГЭ"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#12191C]/92 via-[#12191C]/25 to-transparent flex items-end p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 w-full">
-                  <div>
-                    <div className="text-xs font-semibold text-[#BDD9DC]">
-                      Маршрут обучения
-                    </div>
-                    <div className="font-display text-base sm:text-lg font-bold text-white">
-                      От первых строк кода до задач ЕГЭ
-                    </div>
+              {/* Interactive live Python preview */}
+              <div className="bg-[#090C10] flex-1 flex flex-col justify-between">
+                <div className="px-4 py-2.5 bg-[#12171D] border-b border-white/[0.07] flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2 font-mono text-xs text-[#97A3B0]">
+                    <Terminal className="w-3.5 h-3.5 text-[#67D5CF]" strokeWidth={1.5} />
+                    <span>ege_demo.py</span>
                   </div>
-                  <span className="font-mono text-xs text-[#DCEEEF] bg-[#12191C]/85 border border-[#789FA7]/35 px-3 py-1.5 rounded-xl">
-                    Python 3
-                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRunDemo}
+                    className="btn-tactile h-7 inline-flex items-center gap-1.5 px-3 rounded-md bg-[#EDF2F5] hover:bg-white text-[#0E1217] text-xs font-medium cursor-pointer"
+                  >
+                    <Play className="w-3 h-3 fill-current" strokeWidth={1.5} />
+                    <span>Запустить пример</span>
+                  </button>
                 </div>
+
+                <PythonCodeView code={WELCOME_SNIPPET} showLineNumbers className="text-xs sm:text-[13px]" />
+
+                {demoOut && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.24, ease: EASE_OUT }}
+                    className="px-4 py-3 bg-[#0C1513] border-t border-[#4CC38A]/30 font-mono text-xs text-[#4CC38A] flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    <span>{demoOut}</span>
+                  </motion.div>
+                )}
               </div>
-            </div>
-          </section>
+            </SpotlightCard>
+          </FadeRise>
 
-          {/* Right: Clean Personal Start & Save Restore */}
-          <section className="lg:col-span-5 relative overflow-hidden flex flex-col justify-between bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl p-6 sm:p-8 glass-panel">
-            <BannerVectorArt
-              variant="hexagons"
-              className="absolute -bottom-8 -right-8 w-56 opacity-35"
-            />
+          {/* Right: Profile entry & local save restore */}
+          <FadeRise delay={0.22} offset={16} duration={0.48} className="lg:col-span-5 flex">
+            <SpotlightCard as="section" className="w-full rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
+              <div className="relative z-10">
+                <div className="mb-6">
+                  <h2 className="text-lg font-medium text-[#EDF2F5]">Вход в курс</h2>
+                  <p className="text-sm text-[#97A3B0] mt-1 leading-relaxed">
+                    Прогресс хранится локально в браузере и переносится через файл.
+                  </p>
+                </div>
 
-            <div className="relative z-10">
-              <Mascot
-                mood="idle"
-                size="sm"
-                tone="mist"
-                speech="Привет! Я Пайтик. Введи своё имя, чтобы начать обучение — прогресс сохраняется автоматически."
-                className="mb-6"
-              />
-
-              {existingAccounts.length > 0 && (
-                <div className="mb-6 pb-5 border-b border-[#789FA7]/20">
-                  <div className="text-xs font-semibold text-[#9AC0C6] mb-2.5">
-                    Продолжить сохранённый профиль
-                  </div>
-                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                    {existingAccounts.map((acc) => {
-                      const done = Object.keys(acc.lessonResults).length;
-                      return (
-                        <button
-                          key={acc.accessCode}
-                          type="button"
-                          onClick={() => onLogin(acc.name, acc.accessCode)}
-                          className="w-full text-left px-4 py-3 rounded-2xl border border-[#8BB0B6]/40 bg-[#23343A] hover:bg-[#2E454D] text-[#EEF7F7] transition-colors flex items-center justify-between gap-3 cursor-pointer"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold truncate">{acc.name}</div>
-                            <div className="text-xs text-[#9AC0C6] tabular-nums">
-                              {done} из {ALL_LESSONS.length} уроков · {acc.xp} XP
+                {existingAccounts.length > 0 && (
+                  <div className="mb-6 pb-5 border-b border-white/[0.08]">
+                    <div className="text-xs text-[#97A3B0] mb-2.5">
+                      Продолжить сохранённый профиль
+                    </div>
+                    <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                      {existingAccounts.map((acc) => {
+                        const done = Object.keys(acc.lessonResults).length;
+                        return (
+                          <button
+                            key={acc.accessCode}
+                            type="button"
+                            onClick={() => onLogin(acc.name, acc.accessCode)}
+                            className="spring-lift w-full text-left px-3.5 py-2.5 rounded-xl border border-white/[0.09] bg-[#1B232C] hover:bg-[#222C37] hover:border-[#67D5CF]/40 text-[#EDF2F5] flex items-center justify-between gap-3 cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium truncate">{acc.name}</div>
+                              <div className="text-xs text-[#97A3B0] font-mono tabular-nums">
+                                {done} / {ALL_LESSONS.length} уроков · {acc.xp} XP
+                              </div>
                             </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-[#DCEEEF] shrink-0" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="student-name" className="block text-sm font-bold text-white mb-1.5">
-                    {existingAccounts.length > 0 ? 'Или создать новый профиль' : 'Ваше имя'}
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#9AC0C6] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="student-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        setError(null);
-                      }}
-                      placeholder="Например: Алексей"
-                      maxLength={32}
-                      className="w-full pl-10 pr-4 py-3 bg-[#12191C] border border-[#5B8088]/50 rounded-xl text-sm text-[#EEF7F7] placeholder-[#5B8088] focus:outline-none focus:ring-2 focus:ring-[#9AC0C6] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                {error && (
-                  <div className="flex items-start gap-2 text-sm text-rose-200 bg-rose-950/70 border border-rose-400/40 rounded-xl px-3.5 py-2.5">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
-                    <span>{error}</span>
+                            <ArrowRight className="w-4 h-4 text-[#67D5CF] shrink-0" strokeWidth={1.5} />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white active:scale-[0.99] text-[#131A1D] font-bold text-sm rounded-xl px-5 py-3 shadow-lg shadow-black/25 transition-colors cursor-pointer"
-                >
-                  <span>Начать обучение</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-            </div>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label htmlFor="student-name" className="block text-sm font-medium text-[#EDF2F5] mb-1.5">
+                      {existingAccounts.length > 0 ? 'Новый профиль' : 'Ваше имя'}
+                    </label>
+                    <div className="relative">
+                      <User
+                        className="w-4 h-4 text-[#7A8694] absolute left-3.5 top-1/2 -translate-y-1/2"
+                        strokeWidth={1.5}
+                      />
+                      <input
+                        id="student-name"
+                        type="text"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          setError(null);
+                        }}
+                        placeholder="Например, Алексей"
+                        maxLength={32}
+                        className="w-full h-11 pl-10 pr-4 bg-[#090C10] border border-white/[0.12] rounded-lg text-sm text-[#EDF2F5] placeholder-[#5B6572] focus:outline-none focus:border-[#67D5CF] focus:ring-2 focus:ring-[#67D5CF]/20 transition-colors"
+                      />
+                    </div>
+                  </div>
 
-            {/* File Save Import */}
-            <div className="relative z-10 mt-6 pt-5 border-t border-[#789FA7]/20 space-y-3">
-              <div className="text-xs text-[#9AC0C6]">
-                Уже занимались раньше? Загрузите файл сохранения, чтобы продолжить с того же места.
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full min-h-[42px] flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#EEF7F7] bg-[#2B3E44] hover:bg-[#385058] border border-[#789FA7]/35 rounded-xl transition-colors cursor-pointer"
-              >
-                <FileUp className="w-4 h-4 text-[#BDD9DC]" />
-                <span>Загрузить из файла</span>
-              </button>
-
-              {importNotice && (
-                <div
-                  className={`flex items-start gap-2 text-xs rounded-xl px-3 py-2 border ${
-                    importNotice.ok
-                      ? 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200'
-                      : 'bg-rose-950/70 border-rose-400/40 text-rose-200'
-                  }`}
-                >
-                  {importNotice.ok ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-300" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-300" />
+                  {error && (
+                    <div className="spring-nudge flex items-start gap-2 text-xs text-[#FADAD9] bg-[#261418] border border-[#F06469]/35 rounded-lg px-3.5 py-2.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#F06469]" strokeWidth={1.5} />
+                      <span>{error}</span>
+                    </div>
                   )}
-                  <span>{importNotice.text}</span>
+
+                  <button
+                    type="submit"
+                    className="btn-tactile w-full h-11 flex items-center justify-center gap-2 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-sm rounded-lg px-5 cursor-pointer"
+                  >
+                    <span>Начать обучение</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </form>
+              </div>
+
+              {/* File Save Import */}
+              <div className="relative z-10 mt-6 pt-5 border-t border-white/[0.08] space-y-3">
+                <div className="text-xs text-[#97A3B0]">
+                  Если занимались раньше, загрузите файл сохранения.
                 </div>
-              )}
-            </div>
-          </section>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full h-10 flex items-center justify-center gap-2 px-4 text-xs font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.09] rounded-lg cursor-pointer"
+                >
+                  <FileUp className="w-4 h-4 text-[#97A3B0]" strokeWidth={1.5} />
+                  <span>Загрузить из файла</span>
+                </button>
+
+                {importNotice && (
+                  <div
+                    className={`flex items-start gap-2 text-xs rounded-lg px-3 py-2 border ${
+                      importNotice.ok
+                        ? 'bg-[#12241D] border-[#4CC38A]/35 text-[#D8F3E5]'
+                        : 'bg-[#261418] border-[#F06469]/35 text-[#FADAD9]'
+                    }`}
+                  >
+                    {importNotice.ok ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#4CC38A]" strokeWidth={1.5} />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#F06469]" strokeWidth={1.5} />
+                    )}
+                    <span>{importNotice.text}</span>
+                  </div>
+                )}
+              </div>
+            </SpotlightCard>
+          </FadeRise>
         </div>
       </main>
     </div>

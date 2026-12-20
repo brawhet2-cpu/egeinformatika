@@ -85,7 +85,7 @@ export function Mascot({
   const themedBubble = getBubbleClasses(theme.bubbleShape, theme.bubbleSurface).mascotBubble;
   const bubbleCls =
     tone === 'mist'
-      ? `${themedBubble} border-[#9AC0C6]/45`
+      ? `${themedBubble} border-white/[0.12]`
       : themedBubble;
 
   const handleTapMascot = () => {
@@ -109,7 +109,7 @@ export function Mascot({
         type="button"
         onClick={handleTapMascot}
         aria-label="Пайтик"
-        className={`${dims} shrink-0 self-center flex items-center justify-center bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BDD9DC] rounded-2xl transition-transform hover:scale-[1.03] ${
+        className={`${dims} shrink-0 self-center flex items-center justify-center bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#79C2C4]/60 rounded-xl ${
           interactive ? 'cursor-pointer' : 'cursor-default'
         }`}
       >
@@ -124,9 +124,9 @@ export function Mascot({
 
       {displayedSpeech && (
         <div
-          className={`relative flex-1 px-4 py-3 text-sm leading-relaxed glass-panel ${bubbleCls}`}
+          className={`relative flex-1 px-4 py-3 text-sm leading-relaxed ${bubbleCls}`}
         >
-          <span className="relative z-10">{displayedSpeech}</span>
+          <span>{displayedSpeech}</span>
         </div>
       )}
     </div>

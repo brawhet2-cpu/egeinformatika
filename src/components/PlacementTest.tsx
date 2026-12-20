@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, CheckCircle2, RotateCcw, Sparkles, XCircle } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { LEVEL_LABELS, PLACEMENT_QUESTIONS } from '../data/curriculum';
 import { PlacementLevel } from '../types';
-import { Mascot } from './Mascot';
 import { ConfettiBurst } from './ConfettiBurst';
-import { BannerVectorArt, VectorBackdrop } from './VectorShapes';
+import { Mascot } from './Mascot';
+import { EASE_OUT, SPRING_SNAPPY, SpotlightCard } from './MotionPrimitives';
+import { PythonCodeView } from './PythonCodeView';
 
 interface PlacementTestProps {
   studentName: string;
@@ -47,53 +49,56 @@ export function PlacementTest({ studentName, onFinish, onSkipToBeginner }: Place
 
   if (step === 'intro') {
     return (
-      <div className="min-h-screen app-canvas relative flex items-center justify-center px-5 py-10">
-        <VectorBackdrop />
-        <div className="relative z-10 w-full max-w-2xl bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl overflow-hidden shadow-2xl shadow-black/40">
-          <div className="relative overflow-hidden bg-gradient-to-r from-[#1F3137] via-[#314C54] to-[#42646D] text-white p-6 sm:p-8 border-b border-[#9AC0C6]/25">
-            <BannerVectorArt variant="waves" className="absolute -right-6 -bottom-4 w-64 opacity-75" />
-            <div className="relative z-10">
-              <p className="text-xs font-semibold text-[#BDD9DC] mb-2">
-                Тест уровня · 7 вопросов
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold leading-snug">
-                Привет, {studentName}! Определим ваш уровень Python
+      <div className="min-h-screen app-canvas flex items-center justify-center px-5 py-10">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: EASE_OUT }}
+          className="w-full max-w-2xl"
+        >
+          <SpotlightCard className="w-full rounded-2xl overflow-hidden">
+            <div className="bg-[#181F28] p-6 sm:p-8 border-b border-white/[0.08]">
+              <h1 className="font-display-hero text-2xl sm:text-3xl text-[#EDF2F5] leading-snug">
+                Привет, {studentName}. Определим ваш уровень Python
               </h1>
+              <p className="text-xs font-mono text-[#67D5CF] mt-2">
+                Тест уровня · 7 коротких вопросов
+              </p>
             </div>
-          </div>
 
-          <div className="p-6 sm:p-8">
-            <p className="text-[#C4DFE2] text-sm sm:text-base leading-relaxed mb-6">
-              Короткий тест подберёт подходящий старт: с основ Python или сразу с продвинутых тем и заданий ЕГЭ.
-            </p>
+            <div className="p-6 sm:p-8">
+              <p className="text-[#97A3B0] text-sm sm:text-[15px] leading-relaxed mb-6">
+                Короткий тест подберёт подходящий старт: с основ Python или сразу с продвинутых тем и заданий ЕГЭ.
+              </p>
 
-            <Mascot
-              mood="thinking"
-              size="md"
-              tone="mist"
-              speech="Если начинаешь с нуля — нажми «Начать с 1-го урока», и мы сразу перейдём к первому занятию."
-              className="mb-8"
-            />
+              <Mascot
+                mood="thinking"
+                size="md"
+                tone="mist"
+                speech="Если начинаешь с нуля — нажми «Начать с 1-го урока», и мы сразу перейдём к первому занятию."
+                className="mb-8"
+              />
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={() => setStep('quiz')}
-                className="min-h-[48px] flex-1 flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-xl px-6 py-3 transition-colors cursor-pointer"
-              >
-                <span>Пройти тест</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onSkipToBeginner}
-                className="min-h-[48px] px-5 py-3 text-sm font-semibold text-[#EEF7F7] bg-[#25343A] hover:bg-[#334950] border border-[#789FA7]/35 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
-              >
-                Начать с 1-го урока
-              </button>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep('quiz')}
+                  className="btn-tactile min-h-[46px] flex-1 flex items-center justify-center gap-2 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-sm rounded-lg px-6 py-3 transition-colors cursor-pointer"
+                >
+                  <span>Пройти тест</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onSkipToBeginner}
+                  className="min-h-[46px] px-5 py-3 text-sm font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Начать с 1-го урока
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
+          </SpotlightCard>
+        </motion.div>
       </div>
     );
   }
@@ -101,54 +106,59 @@ export function PlacementTest({ studentName, onFinish, onSkipToBeginner }: Place
   if (step === 'result') {
     const info = LEVEL_LABELS[computedLevel];
     return (
-      <div className="min-h-screen app-canvas relative flex items-center justify-center px-5 py-10">
-        <VectorBackdrop />
+      <div className="min-h-screen app-canvas flex items-center justify-center px-5 py-10">
         <ConfettiBurst active />
-        <div className="relative z-10 w-full max-w-2xl bg-[#1B2529] border border-[#9AC0C6]/40 rounded-3xl overflow-hidden shadow-2xl shadow-black/40">
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#21363D] via-[#34545D] to-[#466D76] text-white p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 border-b border-[#9AC0C6]/30">
-            <BannerVectorArt variant="rings" className="absolute -right-6 -bottom-4 w-64 opacity-70" />
-            <div className="relative z-10">
-              <Mascot mood="celebrate" size="lg" />
-            </div>
-            <div className="relative z-10 text-center sm:text-left">
-              <div className="text-xs font-bold text-[#DCEEEF] mb-1 tabular-nums">
-                Верно {correctCount} из {PLACEMENT_QUESTIONS.length} · +40 XP
+        <motion.div
+          initial={{ opacity: 0, y: 16, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.42, ease: EASE_OUT }}
+          className="w-full max-w-2xl"
+        >
+          <SpotlightCard className="w-full rounded-2xl overflow-hidden">
+            <div className="crt-stage p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 border-b border-white/[0.08]">
+              <div className="shrink-0">
+                <Mascot mood="celebrate" size="lg" />
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold mb-2">
-                {info.title}
-              </h1>
-              <p className="text-sm sm:text-base text-[#DCEEEF] leading-relaxed">{info.summary}</p>
-            </div>
-          </div>
-
-          <div className="p-6 sm:p-8">
-            <div className="bg-[#233339] border border-[#789FA7]/35 rounded-2xl px-4 py-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
-              <span className="text-[#9AC0C6] font-medium">Рекомендуемый старт:</span>
-              <span className="font-bold text-[#EEF7F7]">{info.startModule}</span>
+              <div className="text-center sm:text-left">
+                <h1 className="font-display-hero text-2xl sm:text-3xl text-[#EDF2F5] mb-1.5">
+                  {info.title}
+                </h1>
+                <div className="text-xs font-mono text-[#67D5CF] mb-2 tabular-nums">
+                  Верно {correctCount} из {PLACEMENT_QUESTIONS.length} · +40 XP
+                </div>
+                <p className="text-sm sm:text-[15px] text-[#97A3B0] leading-relaxed">{info.summary}</p>
+              </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={() => onFinish(computedLevel, correctCount, false)}
-                className="min-h-[48px] flex-1 flex items-center justify-center gap-2 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-xl px-6 py-3 transition-colors cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>К дорожке уроков</span>
-              </button>
-              {computedLevel > 1 && (
+            <div className="p-6 sm:p-8">
+              <div className="bg-[#0F151B] border border-white/[0.08] rounded-xl px-4 py-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                <span className="text-[#97A3B0]">Рекомендуемый старт</span>
+                <span className="font-medium text-[#EDF2F5]">{info.startModule}</span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
-                  onClick={() => onFinish(computedLevel, correctCount, true)}
-                  className="min-h-[48px] flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#DCEEEF] bg-[#25343A] hover:bg-[#334950] border border-[#789FA7]/30 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                  onClick={() => onFinish(computedLevel, correctCount, false)}
+                  className="btn-tactile min-h-[46px] flex-1 flex items-center justify-center gap-2 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-sm rounded-lg px-6 py-3 transition-colors cursor-pointer"
                 >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>Начать с 1-го урока</span>
+                  <span>К дорожке уроков</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </button>
-              )}
+                {computedLevel > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => onFinish(computedLevel, correctCount, true)}
+                    className="min-h-[46px] flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium text-[#EDF2F5] bg-[#1B232C] hover:bg-[#232D39] border border-white/[0.08] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Начать с 1-го урока</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
+          </SpotlightCard>
+        </motion.div>
       </div>
     );
   }
@@ -156,122 +166,138 @@ export function PlacementTest({ studentName, onFinish, onSkipToBeginner }: Place
   const isCorrect = confirmed && selectedIdx === q.correctIndex;
 
   return (
-    <div className="min-h-screen app-canvas relative flex flex-col">
-      <VectorBackdrop />
-      <div className="relative z-10 w-full bg-[#12191C]/98 border-b border-[#789FA7]/25 text-white">
+    <div className="min-h-screen app-canvas flex flex-col">
+      <div className="w-full bg-[#0E1217]/92 backdrop-blur-md border-b border-white/[0.08]">
         <div className="max-w-3xl mx-auto px-5 h-14 flex items-center gap-4">
-          <div className="flex-1 h-3 bg-[#223035] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-[#5B8088] via-[#9AC0C6] to-[#DCEEEF] rounded-full transition-transform duration-300 origin-left"
-              style={{ transform: `scaleX(${Math.max(0.05, progressPct / 100)})` }}
+          <div className="flex-1 h-1.5 bg-[#1B232C] rounded-full overflow-hidden">
+            <motion.div
+              className="h-full bg-[#67D5CF] rounded-full origin-left"
+              animate={{ scaleX: Math.max(0.05, progressPct / 100) }}
+              transition={{ duration: 0.35, ease: EASE_OUT }}
             />
           </div>
-          <span className="text-xs font-mono font-semibold text-[#BDD9DC] tabular-nums shrink-0">
+          <span className="text-xs font-mono text-[#97A3B0] tabular-nums shrink-0">
             {currentIdx + 1} / {PLACEMENT_QUESTIONS.length}
           </span>
         </div>
       </div>
 
-      <main className="relative z-10 flex-1 w-full max-w-3xl mx-auto px-5 py-6 flex flex-col justify-center">
-        <div
-          key={q.id}
-          className="bg-[#1B2529] border border-[#789FA7]/35 rounded-3xl overflow-hidden shadow-2xl shadow-black/35"
-        >
-          <div className="relative overflow-hidden bg-gradient-to-r from-[#213339] via-[#324C54] to-[#44646D] text-white px-6 sm:px-8 py-5 border-b border-[#9AC0C6]/25">
-            <BannerVectorArt variant="diamonds" className="absolute -right-6 -top-2 w-56 opacity-60" />
-            <div className="relative z-10">
-              <div className="text-xs text-[#BDD9DC] font-semibold mb-1">{q.topic}</div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold">{q.prompt}</h2>
-            </div>
-          </div>
-
-          <div className="p-6 sm:p-8">
-            {q.code && (
-              <pre className="bg-[#0F1619] text-[#EEF7F7] border border-[#5B8088]/35 rounded-2xl p-4 text-sm font-mono overflow-x-auto mb-6 leading-relaxed">
-                <code>{q.code}</code>
-              </pre>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-              {q.options.map((opt, idx) => {
-                const chosen = selectedIdx === idx;
-                let style =
-                  'border-[#789FA7]/25 bg-[#151E22] hover:bg-[#233339] hover:border-[#BDD9DC]/55 text-[#EEF7F7]';
-                if (!confirmed && chosen) {
-                  style = 'border-[#DCEEEF] bg-[#2D454C] text-white ring-2 ring-[#BDD9DC]/30';
-                } else if (confirmed && idx === q.correctIndex) {
-                  style = 'border-emerald-400 bg-emerald-950/65 text-emerald-100';
-                } else if (confirmed && chosen && idx !== q.correctIndex) {
-                  style = 'border-rose-400 bg-rose-950/65 text-rose-100';
-                }
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={confirmed}
-                    onClick={() => setSelectedIdx(idx)}
-                    className={`min-h-[52px] text-left px-4 py-3 rounded-2xl border text-sm font-medium transition-colors flex items-center gap-3 cursor-pointer disabled:cursor-default ${style}`}
-                  >
-                    <span className="w-6 h-6 rounded-lg bg-[#223035] border border-[#789FA7]/35 text-[#BDD9DC] font-mono text-xs font-semibold flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="leading-snug">{opt}</span>
-                  </button>
-                );
-              })}
+      <main className="flex-1 w-full max-w-3xl mx-auto px-5 py-6 flex flex-col justify-center">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={q.id}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
+            className="surface-card rounded-2xl overflow-hidden"
+          >
+            <div className="bg-[#181F28] px-6 sm:px-8 py-5 border-b border-white/[0.08]">
+              <h2 className="text-xl sm:text-2xl font-medium text-[#EDF2F5] tracking-[-0.015em]">
+                {q.prompt}
+              </h2>
+              <div className="text-xs font-mono text-[#67D5CF] mt-1">{q.topic}</div>
             </div>
 
-            {confirmed && (
-              <div
-                className={`flex items-center gap-3 rounded-2xl px-4 py-3 mb-6 border text-sm font-medium ${
-                  isCorrect
-                    ? 'bg-emerald-950/65 border-emerald-400/45 text-emerald-100'
-                    : 'bg-rose-950/65 border-rose-400/45 text-rose-100'
-                }`}
-              >
-                {isCorrect ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
-                ) : (
-                  <XCircle className="w-5 h-5 text-rose-300 shrink-0" />
-                )}
-                <span>
-                  {isCorrect
-                    ? 'Верно!'
-                    : `Правильный ответ: «${q.options[q.correctIndex]}».`}
-                </span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={onSkipToBeginner}
-                className="text-xs font-semibold text-[#9AC0C6] hover:text-white transition-colors cursor-pointer"
-              >
-                Пропустить
-              </button>
-              {!confirmed ? (
-                <button
-                  type="button"
-                  disabled={selectedIdx === null}
-                  onClick={handleConfirm}
-                  className="min-h-[44px] px-6 py-2.5 bg-[#DCEEEF] hover:bg-white disabled:bg-[#25343A] disabled:text-[#5B8088] text-[#131A1D] font-bold text-sm rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
-                >
-                  Проверить
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="min-h-[44px] flex items-center gap-2 px-6 py-2.5 bg-[#DCEEEF] hover:bg-white text-[#131A1D] font-bold text-sm rounded-xl transition-colors cursor-pointer"
-                >
-                  <span>{currentIdx + 1 < PLACEMENT_QUESTIONS.length ? 'Далее' : 'Результат'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+            <div className="p-6 sm:p-8">
+              {q.code && (
+                <div className="bg-[#090C10] border border-white/[0.08] rounded-xl overflow-hidden mb-6">
+                  <div className="px-4 py-2 bg-[#10151B] border-b border-white/[0.08] flex items-center justify-between font-mono text-[11px] text-[#7A8694]">
+                    <span>question.py</span>
+                    <span>Python 3</span>
+                  </div>
+                  <PythonCodeView code={q.code} showLineNumbers className="text-sm" />
+                </div>
               )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                {q.options.map((opt, idx) => {
+                  const chosen = selectedIdx === idx;
+                  let style =
+                    'border-white/[0.08] bg-[#10151B] hover:bg-[#181F28] hover:border-white/[0.16] text-[#EDF2F5]';
+                  if (!confirmed && chosen) {
+                    style = 'border-[#67D5CF] bg-[#15282C] text-[#EDF2F5]';
+                  } else if (confirmed && idx === q.correctIndex) {
+                    style = 'border-[#4CC38A]/45 bg-[#12241D] text-[#D8F3E5]';
+                  } else if (confirmed && chosen && idx !== q.correctIndex) {
+                    style = 'border-[#F06469]/45 bg-[#261418] text-[#FADAD9]';
+                  }
+                  return (
+                    <motion.button
+                      key={idx}
+                      type="button"
+                      disabled={confirmed}
+                      whileHover={!confirmed ? { y: -1 } : undefined}
+                      whileTap={!confirmed ? { scale: 0.985 } : undefined}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => setSelectedIdx(idx)}
+                      className={`min-h-[50px] text-left px-4 py-3 rounded-xl border text-sm transition-colors flex items-center gap-3 cursor-pointer disabled:cursor-default ${style}`}
+                    >
+                      <kbd className="kbd-cap shrink-0">{idx + 1}</kbd>
+                      <span className="leading-snug">{opt}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              <AnimatePresence>
+                {confirmed && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.22, ease: EASE_OUT }}
+                    className={`flex items-center gap-3 rounded-xl px-4 py-3 mb-6 border text-sm ${
+                      isCorrect
+                        ? 'bg-[#12241D] border-[#4CC38A]/35 text-[#D8F3E5]'
+                        : 'bg-[#261418] border-[#F06469]/35 text-[#FADAD9]'
+                    }`}
+                  >
+                    {isCorrect ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#4CC38A] shrink-0" strokeWidth={1.5} />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-[#F06469] shrink-0" strokeWidth={1.5} />
+                    )}
+                    <span>
+                      {isCorrect
+                        ? 'Верно.'
+                        : `Правильный ответ: «${q.options[q.correctIndex]}».`}
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={onSkipToBeginner}
+                  className="text-xs font-medium text-[#97A3B0] hover:text-[#EDF2F5] transition-colors cursor-pointer"
+                >
+                  Пропустить
+                </button>
+                {!confirmed ? (
+                  <button
+                    type="button"
+                    disabled={selectedIdx === null}
+                    onClick={handleConfirm}
+                    className="btn-tactile min-h-[42px] px-6 py-2.5 bg-[#EDF2F5] hover:bg-white disabled:bg-[#1B232C] disabled:text-[#525C68] text-[#0E1217] font-medium text-sm rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Проверить
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="btn-tactile min-h-[42px] flex items-center gap-2 px-6 py-2.5 bg-[#EDF2F5] hover:bg-white text-[#0E1217] font-medium text-sm rounded-lg transition-colors cursor-pointer"
+                  >
+                    <span>{currentIdx + 1 < PLACEMENT_QUESTIONS.length ? 'Далее' : 'Результат'}</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );
